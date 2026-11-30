@@ -142,11 +142,37 @@ function renderizarPublicacoes(publicacoes) {
         <h3>${escapeHtml(publicacao.titulo)}</h3>
         <p>${escapeHtml(publicacao.descricao)}</p>
       </div>
-      <div class="card-footer-info"><span>${escapeHtml(publicacao.informacao || 'Publicado pelo ambulatório')}</span><span class="badge-outline-teal">${escapeHtml(publicacao.status)}</span></div>
+      <div class="card-footer-info publication-footer">
+        <span>${escapeHtml(publicacao.informacao || 'Publicado pelo ambulatório')}</span>
+        <span class="badge-outline-teal">${escapeHtml(publicacao.status)}</span>
+        <button class="btn-delete-publication" type="button" data-delete-publication="${escapeHtml(publicacao.id)}">Excluir</button>
+      </div>
     `;
     grid.appendChild(card);
   });
 }
+
+document.getElementById('publicacoesGrid')?.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-delete-publication]');
+  if (!button) return;
+
+  const publicationId = button.dataset.deletePublication;
+  if (!window.confirm('Tem certeza de que deseja excluir esta publicação?')) return;
+
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/ambulatorio/publicacoes/${encodeURIComponent(publicationId)}`, {
+      method: 'DELETE'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Erro HTTP ${response.status}`);
+    await carregarPublicacoes();
+  } catch (error) {
+    button.disabled = false;
+    alert(`Erro ao excluir publicação: ${error.message}`);
+    console.error('Erro ao excluir publicação:', error);
+  }
+});
 
 async function carregarPublicacoes() {
   const grid = document.getElementById('publicacoesGrid');

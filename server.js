@@ -661,6 +661,18 @@ app.post('/api/ambulatorio/publicacoes', (req, res) => {
   });
 });
 
+app.delete('/api/ambulatorio/publicacoes/:id', (req, res) => {
+  if (!/^[1-9]\d*$/.test(req.params.id)) {
+    return res.status(400).json({ error: 'Identificador de publicação inválido.' });
+  }
+
+  db.run('DELETE FROM publicacoes WHERE id = ?', [req.params.id], function (err) {
+    if (err) return res.status(500).json({ error: err.message });
+    if (this.changes === 0) return res.status(404).json({ error: 'Publicação não encontrada.' });
+    return res.json({ success: true });
+  });
+});
+
 // Inicialização do Servidor
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);

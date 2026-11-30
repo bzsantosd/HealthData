@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const localHosts = ['localhost', '127.0.0.1', '::1', '[::1]'];
+    const isLocalPage = window.location.protocol === 'file:' || localHosts.includes(window.location.hostname);
+    const apiBaseUrl = isLocalPage ? 'http://localhost:3000' : window.location.origin;
     const loginForm = document.getElementById('loginForm');
     const profileInput = document.getElementById('profile');
     const accessTitle = document.getElementById('accessTitle');
@@ -45,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (errorMessage) errorMessage.style.display = 'none';
 
         try {
-            const response = await fetch('/api/login', {
+            const response = await fetch(`${apiBaseUrl}/api/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -78,13 +81,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                window.location.assign(redirectRoute);
+                window.location.assign(new URL(redirectRoute, apiBaseUrl));
             } else {
                 showError(data.message || 'Credenciais inválidas.');
             }
         } catch (error) {
             console.error('Erro na requisição:', error);
-            showError('Não foi possível conectar ao servidor. Verifique se o Node.js está a rodar.');
+            showError('Não foi possível conectar ao servidor. Inicie o Node.js com "npm start" e acesse http://localhost:3000/login.');
         }
     });
 
