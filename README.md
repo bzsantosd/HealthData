@@ -2,7 +2,7 @@
 ## Sistema de Monitoramento de Saúde Ocupacional
 
 
-> **Projeto de Conclusão de Curso (TCC)**
+> **Projeto de Conclusão de Curso**
 > **Curso:** Desenvolvimento de Sistemas
 
 > **Autores:** Beatriz dos Santos, Luiza Takemi Araujo dos Santos, Maria Eduarda Nepomuceno Alves
