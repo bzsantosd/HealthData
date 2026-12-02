@@ -1,4 +1,4 @@
-﻿# HealthData 👷🏻‍♀️🏥
+﻿﻿# HealthData 👷🏻‍♀️🏥
 ## Sistema de Monitoramento de Saúde Ocupacional
 
 > **Curso:** Desenvolvimento de Sistemas
