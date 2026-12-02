@@ -1,5 +1,4 @@
 ﻿# HealthData 👷🏻‍♀️🏥
-## Sistema de Monitoramento de Saúde Ocupacional
 
 > **Autores:** Beatriz dos Santos, Luiza Takemi Araujo dos Santos, Maria Eduarda Nepomuceno Alves
 
