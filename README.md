@@ -4,8 +4,8 @@
 > **Curso:** Desenvolvimento de Sistemas
 > **Autores:** Beatriz dos Santos, Luiza Takemi Araujo dos Santos, Maria Eduarda Nepomuceno Alves
 
-> | **Protótipo:** [Figma](https://www.figma.com/make/OVf3vSbTC3hT2VhhB7o64I/Site-web-profissional?code-node-id=0-6&p=f&t=wmULM0ijjCYQFfTE-0&fullscreen=1)
- | **Gestão:** [Trello](https://trello.com/b/La0yP8ff/healthdata) | **Documentação:** [Word](https://sesisenaispedu-my.sharepoint.com/:w:/g/personal/maria_alves138_senaisp_edu_br/IQCwrFR36hm9S5LxY5PpZFROAWxTbvzoZ98WXiwVfwVaPFM?e=UzkBoy) |
+> **Protótipo:** [Figma](https://www.figma.com/make/OVf3vSbTC3hT2VhhB7o64I/Site-web-profissional?code-node-id=0-6&p=f&t=wmULM0ijjCYQFfTE-0&fullscreen=1)
+ | **Gestão:** [Trello](https://trello.com/b/La0yP8ff/healthdata) | **Documentação:** [Word](https://sesisenaispedu-my.sharepoint.com/:w:/g/personal/maria_alves138_senaisp_edu_br/IQCwrFR36hm9S5LxY5PpZFROAWxTbvzoZ98WXiwVfwVaPFM?e=UzkBoy)
 
 ### Objetivo 
 Este projeto visa a digitalização completa do fluxo de manutenção fabril, substituindo registros físicos por uma inteligência de dados centralizada.
