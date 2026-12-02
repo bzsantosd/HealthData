@@ -1,7 +1,6 @@
 ﻿# HealthData 👷🏻‍♀️🏥
 ## Sistema de Monitoramento de Saúde Ocupacional
 
-> **Curso:** Desenvolvimento de Sistemas
 > **Autores:** Beatriz dos Santos, Luiza Takemi Araujo dos Santos, Maria Eduarda Nepomuceno Alves
 
 > **Protótipo:** [Figma](https://www.figma.com/make/OVf3vSbTC3hT2VhhB7o64I/Site-web-profissional?code-node-id=0-6&p=f&t=wmULM0ijjCYQFfTE-0&fullscreen=1)
