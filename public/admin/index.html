@@ -108,13 +108,13 @@
             <h1>Colaboradores</h1>
             <p class="subtitle">Gestão de fichas, exames e conformidade NR-7 · <span id="totalCount">0</span> cadastrados</p>
           </div>
-          <button class="btn-primary-orange" id="btnOpenModal">+ Novo Colaborador</button>
+          <div class="cadastro-actions"><button class="btn-primary-orange" id="btnOpenModal">+ Novo funcionário</button><button type="button" class="btn-primary-orange" id="btnOpenMedicoAdmin">+ Novo médico</button></div>
         </div>
 
         <div class="filter-bar">
           <div class="search-box">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="text" id="searchInput" placeholder="Nome ou matrícula...">
+            <input type="text" id="searchInput" placeholder="Nome, matrícula, CRM ou e-mail...">
           </div>
           <select id="filterSetor" class="select-filter">
             <option value="">Todos os Setores</option>
@@ -126,11 +126,15 @@
             <option value="Logística">Logística</option>
             <option value="Ambulatório">Ambulatório</option>
           </select>
-          <select id="filterStatus" class="select-filter">
+          <select id="filterPerfil" class="select-filter" aria-label="Perfil"><option value="">Todos os perfis</option><option value="fun">Funcionário</option><option value="amb">Médico</option></select>
+          <select id="filterStatus" class="select-filter" aria-label="Status">
             <option value="">Todos os Status</option>
             <option value="Ativo">Ativo</option>
             <option value="Desativado">Desativado</option>
             <option value="Pendente">Pendente</option>
+            <option value="Disponível">Disponível (médico)</option>
+            <option value="Ocupado">Ocupado (médico)</option>
+            <option value="Indisponível">Indisponível (médico)</option>
           </select>
           <div class="alert-pill-btn">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -143,7 +147,7 @@
             <thead>
               <tr>
                 <th width="40">★</th>
-                <th>Colaborador</th>
+                <th>Colaborador / Perfil</th>
                 <th>Setor / Turno</th>
                 <th>Status</th>
                 <th>ASO</th>
@@ -292,19 +296,8 @@
         </div>
         <div class="hd-card">
           <h3>Médico — Ambulatório</h3>
-          <form id="adminMedicoForm" class="form-grid">
-            <div class="form-group"><label for="cadMedNome">Nome</label><input id="cadMedNome" name="nome" required></div>
-            <div class="form-group"><label for="cadMedEspecialidade">Especialidade</label><input id="cadMedEspecialidade" name="especialidade" required></div>
-            <div class="form-group"><label for="cadMedCrm">CRM</label><input id="cadMedCrm" name="crm" required></div>
-            <div class="form-group"><label for="cadMedTelefone">Telefone</label><input id="cadMedTelefone" name="telefone"></div>
-            <div class="form-group"><label for="cadMedEmail">E-mail</label><input id="cadMedEmail" name="email" type="email" maxlength="150" required></div>
-            <div class="form-group"><label for="cadMedSenha">Senha inicial</label><input id="cadMedSenha" name="password" type="password" minlength="4" maxlength="256" autocomplete="new-password" required></div>
-            <div class="form-group"><label for="cadMedStatus">Disponibilidade</label><select id="cadMedStatus" name="status"><option>Disponível</option><option>Ocupado</option><option>Indisponível</option></select></div>
-            <div class="form-group"><button type="submit" class="btn-primary-orange">Cadastrar médico</button></div>
-          </form>
-          <p id="cadMedMensagem" role="status"></p>
-          <h3>Médicos cadastrados</h3>
-          <div id="adminMedicosList"></div>
+          <p>Informe os dados do médico, e-mail e senha inicial.</p>
+          <button type="button" class="btn-primary-orange" id="btnCadastroMedico">+ Novo médico</button>
         </div>
       </section>
       <section id="tab-configuracoes" class="tab-content">
@@ -437,6 +430,30 @@
           <button type="submit" class="btn-primary-orange">Salvar Alterações</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="adminMedicoModal" role="dialog" aria-modal="true" aria-labelledby="adminMedicoTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="adminMedicoTitle">Cadastrar Médico</h3>
+        <button type="button" class="btn-close-modal" id="btnCloseMedicoAdmin" aria-label="Fechar">&times;</button>
+      </div>
+          <form id="adminMedicoForm">
+            <input type="hidden" id="cadMedId">
+            <div class="form-grid">
+            <div class="form-group"><label for="cadMedNome">Nome</label><input id="cadMedNome" name="nome" required></div>
+            <div class="form-group"><label for="cadMedEspecialidade">Especialidade</label><input id="cadMedEspecialidade" name="especialidade" required></div>
+            <div class="form-group"><label for="cadMedCrm">CRM</label><input id="cadMedCrm" name="crm" required></div>
+            <div class="form-group"><label for="cadMedTelefone">Telefone</label><input id="cadMedTelefone" name="telefone"></div>
+            <div class="form-group"><label for="cadMedEmail">E-mail</label><input id="cadMedEmail" name="email" type="email" maxlength="150" required></div>
+            <div class="form-group" id="cadMedSenhaGroup"><label for="cadMedSenha">Senha inicial</label><input id="cadMedSenha" name="password" type="password" minlength="4" maxlength="256" autocomplete="new-password" required></div>
+            <div class="form-group"><label for="cadMedStatus">Disponibilidade</label><select id="cadMedStatus" name="status"><option>Disponível</option><option>Ocupado</option><option>Indisponível</option></select></div>
+            </div>
+            <div class="modal-actions"><button type="button" class="btn-secondary" id="btnCancelMedicoAdmin">Cancelar</button><button type="submit" class="btn-primary-orange">Salvar Médico</button></div>
+          </form>
+          <p id="cadMedMensagem" role="status"></p>
+
     </div>
   </div>
 

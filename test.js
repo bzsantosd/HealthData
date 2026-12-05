@@ -38,6 +38,12 @@ async function test(){
     await expect('/api/admin/medicos','POST',medico,amb,403);
     const criadoMed=await (await expect('/api/admin/medicos','POST',medico,adm,201)).json();
     assert.equal(criadoMed.email,medico.email);
+    const listaMedicos=await (await expect('/api/admin/medicos','GET',null,adm)).json();
+    assert.ok(listaMedicos.some(m=>m.id===criadoMed.id&&m.email===medico.email));
+    await expect('/api/admin/medicos/'+criadoMed.id,'PUT',{...medico,status:'Ocupado'},amb,403);
+    const medicoEditado=await (await expect('/api/admin/medicos/'+criadoMed.id,'PUT',{...medico,status:'Ocupado'},adm)).json();
+    assert.equal(medicoEditado.status,'Ocupado');
+    assert.equal(medicoEditado.email,medico.email);
     const novoMed=await login(medico.email,'amb',medico.password);
     await expect('/api/ambulatorio/dashboard','GET',null,novoMed);
     await expect('/api/admin/medicos','POST',{...medico,crm:'TESTE-CRM2'},adm,409);

@@ -239,7 +239,7 @@ app.get('/api/admin/medicos', (req,res)=>{
   db.all('SELECT * FROM medicos ORDER BY nome',[],(err,rows)=>err?res.status(500).json({error:'Erro ao consultar médicos.'}):res.json(rows));
 });
 app.post('/api/ambulatorio/medicos', (req,res)=>res.status(403).json({error:'O cadastro de médicos é exclusivo do administrador.'}));
-app.put('/api/ambulatorio/medicos/:id',cadastroSeguro(async(req,res)=>{
+const editarMedico=cadastroSeguro(async(req,res)=>{
   const p=req.body||{},erro=validarMedico(p,false);
   if(erro)return res.status(400).json({error:erro});
   const result=await transacaoCadastro(async(run,get)=>{
@@ -253,7 +253,9 @@ app.put('/api/ambulatorio/medicos/:id',cadastroSeguro(async(req,res)=>{
     return await get('SELECT * FROM medicos WHERE id=?',[row.id]);
   });
   res.json(result);
-}));
+});
+app.put('/api/ambulatorio/medicos/:id',editarMedico);
+app.put('/api/admin/medicos/:id',editarMedico);
 app.delete('/api/ambulatorio/medicos/:id', (req,res)=>res.status(403).json({error:'Utilize o status Indisponível para manter o histórico do médico.'}));
 
 app.get('/api/ambulatorio/colaboradores', (req, res) => {

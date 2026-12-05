@@ -58,7 +58,7 @@ Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de
 
 ## Cadastros
 
-No painel do administrador, abra **Cadastros** para registrar um funcionário ou médico. Informe e-mail único e senha inicial; a ficha e a conta são gravadas na mesma transação. Funcionários acessam o perfil Funcionário; médicos acessam Ambulatório. O ambulatório consulta e edita as fichas, mas não cria contas. E-mail e matrícula vinculados ao login permanecem fixos nesta versão para preservar o histórico; colaboradores podem ser desativados sem exclusão de dados. Contas de demonstração devem ser usadas somente localmente.
+No painel do administrador, abra **Cadastros** ou **Colaboradores** e selecione **Novo funcionário** ou **Novo médico**. Cada opção abre seu próprio modal. A lista de colaboradores reúne ambos os perfis, com filtros por perfil, setor e status; médicos mantêm CRM, especialidade e disponibilidade, sem dados de ASO ou admissão. Informe e-mail único e senha inicial; a ficha e a conta são gravadas na mesma transação. Funcionários acessam o perfil Funcionário; médicos acessam Ambulatório. O ambulatório consulta e edita as fichas, mas não cria contas. E-mail e matrícula vinculados ao login permanecem fixos nesta versão para preservar o histórico; colaboradores podem ser desativados sem exclusão de dados. Contas de demonstração devem ser usadas somente localmente.
 
 ## Padronização de colaboradores
 

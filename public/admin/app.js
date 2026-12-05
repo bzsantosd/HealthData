@@ -82,6 +82,7 @@ configThemeToggle?.addEventListener('change', (e) => {
 
 // Lógica de Colaboradores (CRUD & Tabela)
 let todosColaboradores = [];
+let todosMedicosAdmin = [];
 const avatarColors = ['#0d9488', '#2563eb', '#a855f7', '#d97706', '#dc2626', '#059669', '#db2777', '#4b5563'];
 
 function getInitials(nome) {
@@ -173,11 +174,12 @@ btnCancelModal?.addEventListener('click', closeModal);
 // Carregar Dados da API com Trativa de Erros
 async function carregarColaboradores() {
   try {
-    const res = await fetch('/api/colaboradores');
-    if (!res.ok) throw new Error(`Status ${res.status} ao buscar colaboradores`);
-    
-    const dados = await res.json();
-    todosColaboradores = Array.isArray(dados) ? dados : (dados.data || []);
+    const [res, medicosRes] = await Promise.all([fetch('/api/colaboradores'),fetch('/api/admin/medicos')]);
+    if (!res.ok || !medicosRes.ok) throw new Error('Não foi possível consultar colaboradores e médicos.');
+    const [dados, medicos] = await Promise.all([res.json(),medicosRes.json()]);
+    if (!Array.isArray(dados) || !Array.isArray(medicos)) throw new Error('Resposta inválida.');
+    todosColaboradores = dados;
+    todosMedicosAdmin = medicos;
     renderizarTabela();
   } catch (err) {
     console.error("Erro ao carregar colaboradores:", err);
@@ -270,18 +272,21 @@ function renderizarTabela() {
   const setorFilter = document.getElementById('filterSetor')?.value || '';
   const statusFilter = document.getElementById('filterStatus')?.value || '';
 
-  const filtrados = todosColaboradores.filter(c => {
-    const matchSearch = (c.nome || '').toLowerCase().includes(search) || (c.matricula || '').toLowerCase().includes(search);
+  const perfilFilter = document.getElementById('filterPerfil')?.value || '';
+  const registros = [...todosColaboradores.map(c=>({...c,perfil:'fun'})),...todosMedicosAdmin.map(m=>({...m,perfil:'amb',setor:'Ambulatório',turno:'—'}))];
+  const filtrados = registros.filter(c => {
+    const matchSearch = [c.nome,c.matricula,c.crm,c.email,c.especialidade].some(v=>String(v||'').toLowerCase().includes(search));
+    const matchPerfil = !perfilFilter || c.perfil === perfilFilter;
     const matchSetor = setorFilter ? c.setor === setorFilter : true;
     const matchStatus = statusFilter ? c.status === statusFilter : true;
-    return matchSearch && matchSetor && matchStatus;
+    return matchSearch && matchSetor && matchStatus && matchPerfil;
   });
 
   const totalEl = document.getElementById('totalCount');
-  if (totalEl) totalEl.innerText = todosColaboradores.length;
+  if (totalEl) totalEl.innerText = registros.length;
 
   const footerText = document.getElementById('footerCountText');
-  if (footerText) footerText.innerText = `${filtrados.length} de ${todosColaboradores.length} colaboradores`;
+  if (footerText) footerText.innerText = `${filtrados.length} de ${registros.length} colaboradores · ${todosColaboradores.length} funcionários e ${todosMedicosAdmin.length} médicos`;
   
   const alertEl = document.getElementById('alertCount');
   if (alertEl) alertEl.innerText = todosColaboradores.filter(c => c.aso_status === 'Vencido').length;
@@ -297,39 +302,40 @@ function renderizarTabela() {
   tbody.innerHTML = filtrados.map(item => {
     const initials = getInitials(item.nome);
     const avatarBg = getColorForName(item.nome);
+    const medico = item.perfil === 'amb';
     
     let asoClass = 'status-green';
     if (item.aso_status === 'A vencer') asoClass = 'status-yellow';
     if (item.aso_status === 'Vencido') asoClass = 'status-red';
 
     let statusClass = 'status-green';
-    if (item.status === 'Pendente') statusClass = 'status-yellow';
-    if (item.status === 'Desativado') statusClass = 'status-red';
+    if (['Pendente','Ocupado'].includes(item.status)) statusClass = 'status-yellow';
+    if (['Desativado','Indisponível'].includes(item.status)) statusClass = 'status-red';
 
     return `
       <tr>
         <td>
-          <button class="star-btn ${item.favorito ? 'active' : ''}" onclick="toggleFavorito(${item.id}, ${item.favorito})">★</button>
+          ${medico ? '—' : `<button class="star-btn ${item.favorito ? 'active' : ''}" onclick="toggleFavorito(${Number(item.id)}, ${item.favorito ? 1 : 0})">★</button>`}
         </td>
         <td>
           <div class="colab-cell">
-            <div class="circle-avatar" style="background-color: ${avatarBg}">${initials}</div>
+            <div class="circle-avatar" style="background-color: ${avatarBg}">${escapeHtml(initials)}</div>
             <div>
               <div class="colab-name">${escapeHtml(item.nome)}</div>
-              <div class="colab-sub">Mat. ${escapeHtml(item.matricula)} · ${escapeHtml(item.cargo)}</div><div class="colab-sub">${escapeHtml(item.email || "")}</div>
+              <div class="colab-sub">${medico ? `Médico · CRM ${escapeHtml(item.crm)} · ${escapeHtml(item.especialidade)}` : `Funcionário · Mat. ${escapeHtml(item.matricula)} · ${escapeHtml(item.cargo)}`}</div><div class="colab-sub">${escapeHtml(item.email || "")}</div>
             </div>
           </div>
         </td>
         <td>
           <div style="color: var(--text-main);">${escapeHtml(item.setor)}</div>
-          <div class="colab-sub">${item.turno}</div>
+          <div class="colab-sub">${escapeHtml(item.turno)}</div>
         </td>
-        <td><span class="badge-status ${statusClass}">${item.status || 'Ativo'}</span></td>
-        <td><span class="badge-status ${asoClass}">${item.aso_status}</span></td>
-        <td style="color: var(--text-muted);">${item.admissao || '-'}</td>
+        <td><span class="badge-status ${statusClass}">${escapeHtml(item.status || 'Ativo')}</span></td>
+        <td>${medico ? '—' : `<span class="badge-status ${asoClass}">${escapeHtml(item.aso_status)}</span>`}</td>
+        <td style="color: var(--text-muted);">${medico ? '—' : escapeHtml(item.admissao || '—')}</td>
         <td style="text-align: right;">
-          <button class="action-btn" title="Editar" onclick='prepararEdicao(${Number(item.id)})'>✏️</button>
-          <button class="action-btn" title="Desativar" onclick="deletarColaborador(${item.id})">🗑️</button>
+          ${medico ? `<button class="action-btn" title="Editar médico" onclick="editarMedicoAdmin(${Number(item.id)})">✏️</button>` : `<button class="action-btn" title="Editar funcionário" onclick="prepararEdicao(${Number(item.id)})">✏️</button>
+          <button class="action-btn" title="Desativar" onclick="deletarColaborador(${Number(item.id)})">🗑️</button>`}
         </td>
       </tr>
     `;
@@ -339,6 +345,8 @@ function renderizarTabela() {
 document.getElementById('searchInput')?.addEventListener('input', renderizarTabela);
 document.getElementById('filterSetor')?.addEventListener('change', renderizarTabela);
 document.getElementById('filterStatus')?.addEventListener('change', renderizarTabela);
+document.getElementById('filterPerfil')?.addEventListener('change', renderizarTabela);
+document.querySelector('[data-tab="tab-colaboradores"]')?.addEventListener('click', carregarColaboradores);
 
 // Envio do Formulário (POST / PUT)
 form?.addEventListener('submit', async (e) => {
@@ -414,25 +422,52 @@ carregarIndicadores();
 carregarPublicacoes();
 carregarAlertas();
 document.getElementById('btnCadastroFuncionario')?.addEventListener('click',()=>openModal());
-async function carregarMedicosAdmin(){
-  const root=document.getElementById('adminMedicosList');
-  if(!root)return;
-  try{
-    const response=await fetch('/api/admin/medicos');
-    if(!response.ok)throw new Error();
-    const rows=await response.json();
-    root.innerHTML=rows.map(m=>'<div class="hd-row"><strong>'+escapeHtml(m.nome)+'</strong> · '+escapeHtml(m.especialidade)+' · '+escapeHtml(m.crm)+'<p class="subtitle">'+escapeHtml(m.email)+' · '+escapeHtml(m.status)+'</p></div>').join('')||'<p>Nenhum médico cadastrado.</p>';
-  }catch{root.textContent='Não foi possível consultar os médicos.';}
+
+const adminMedicoModal=document.getElementById('adminMedicoModal');
+const adminMedicoForm=document.getElementById('adminMedicoForm');
+function abrirMedicoAdmin(medico=null){
+  adminMedicoForm.reset();
+  document.getElementById('cadMedId').value=medico?.id || '';
+  document.getElementById('adminMedicoTitle').textContent=medico?'Editar Médico':'Cadastrar Médico';
+  document.getElementById('cadMedMensagem').textContent='';
+  const senha=document.getElementById('cadMedSenha');
+  senha.required=!medico;
+  senha.disabled=!!medico;
+  document.getElementById('cadMedSenhaGroup').hidden=!!medico;
+  document.getElementById('cadMedEmail').readOnly=!!medico;
+  if(medico){
+    for(const [id,key] of [['cadMedNome','nome'],['cadMedEspecialidade','especialidade'],['cadMedCrm','crm'],['cadMedTelefone','telefone'],['cadMedEmail','email'],['cadMedStatus','status']]){
+      document.getElementById(id).value=medico[key]||'';
+    }
+  }
+  adminMedicoModal.classList.add('active');
+  document.getElementById('cadMedNome').focus();
 }
-document.querySelector('[data-tab="tab-cadastros"]')?.addEventListener('click',carregarMedicosAdmin);
-document.getElementById('adminMedicoForm')?.addEventListener('submit',async e=>{
+function fecharMedicoAdmin(){
+  adminMedicoModal.classList.remove('active');
+  adminMedicoForm.reset();
+}
+document.getElementById('btnCadastroMedico')?.addEventListener('click',()=>abrirMedicoAdmin());
+document.getElementById('btnOpenMedicoAdmin')?.addEventListener('click',()=>abrirMedicoAdmin());
+document.getElementById('btnCloseMedicoAdmin')?.addEventListener('click',fecharMedicoAdmin);
+document.getElementById('btnCancelMedicoAdmin')?.addEventListener('click',fecharMedicoAdmin);
+adminMedicoModal?.addEventListener('click',e=>{if(e.target===adminMedicoModal)fecharMedicoAdmin();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&adminMedicoModal.classList.contains('active'))fecharMedicoAdmin();});
+window.editarMedicoAdmin=id=>{
+  const medico=todosMedicosAdmin.find(m=>m.id===id);
+  if(medico)abrirMedicoAdmin(medico);
+};
+adminMedicoForm?.addEventListener('submit',async e=>{
   e.preventDefault();
-  const form=e.currentTarget,btn=form.querySelector('button[type=submit]'),status=document.getElementById('cadMedMensagem');
+  const btn=adminMedicoForm.querySelector('button[type=submit]'),status=document.getElementById('cadMedMensagem');
+  const id=document.getElementById('cadMedId').value;
   btn.disabled=true;
   try{
-    const response=await fetch('/api/admin/medicos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+    const response=await fetch(id?'/api/admin/medicos/'+encodeURIComponent(id):'/api/admin/medicos',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(adminMedicoForm)))});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Erro no cadastro.');
-    form.reset();status.textContent='Médico cadastrado. O acesso Ambulatório já está disponível.';await carregarMedicosAdmin();
+    fecharMedicoAdmin();
+    await carregarColaboradores();
+    switchTab('tab-colaboradores');
   }catch(error){status.textContent=error.message;}finally{btn.disabled=false;}
 });
