@@ -62,6 +62,4 @@ Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de
 - Status: Pendente, Ativo e Desativado. Afastado e Inativo passam a Desativado; valores desconhecidos passam a Pendente. Os estados de ASO, exames, publicações e médicos continuam independentes.
 - As opções são validadas na interface, API e SQLite.
 
-Consulte [ALTERACOES.md](ALTERACOES.md) para o histórico das melhorias.
-
 O servidor escuta apenas na máquina local. Utilize exclusivamente dados fictícios; não publique este protótipo em produção.
