@@ -36,33 +36,7 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
   const token=()=>crypto.randomBytes(32).toString('hex');
   const cookie=req=>/(?:^|;\s*)hd_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1];
   const mail=(to,subject,body)=>run('INSERT INTO emails_local(destino,assunto,mensagem) VALUES(?,?,?)',[to,subject,body]);
-  async function migrate(){
-    await get('SELECT 1');
-    const columns = {
-      usuarios:{matricula:'TEXT',password_salt:'TEXT',password_hash:'TEXT',profile:'TEXT'},
-      colaboradores:{turno:'TEXT',aso_status:"TEXT DEFAULT 'Em dia'",admissao:'TEXT',favorito:'INTEGER DEFAULT 0',alergias:"TEXT DEFAULT ''",comorbidades:"TEXT DEFAULT ''",ultimo_exame:'TEXT',proximo_exame:'TEXT'},
-      publicacoes:{imagem:'TEXT',informacao:'TEXT',status:"TEXT DEFAULT 'EM ANDAMENTO'"}
-    };
-    for(const [table,defs] of Object.entries(columns)){
-      const present=new Set((await all('PRAGMA table_info('+table+')')).map(x=>x.name));
-      for(const [name,type] of Object.entries(defs))if(!present.has(name))await run('ALTER TABLE '+table+' ADD COLUMN '+name+' '+type);
-    }
-    await run('CREATE TABLE IF NOT EXISTS hd_migracoes (versao INTEGER PRIMARY KEY, aplicada_em TEXT DEFAULT CURRENT_TIMESTAMP)');
-    await run('CREATE TABLE IF NOT EXISTS documentos_hd (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL, tipo TEXT NOT NULL, nome TEXT NOT NULL, mime TEXT NOT NULL, arquivo BLOB NOT NULL, status TEXT DEFAULT \'Pendente\', criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
-    await run('CREATE TABLE IF NOT EXISTS relatorios_hd (id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, total_exames INTEGER, total_colaboradores INTEGER, criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
-    await run('CREATE TABLE IF NOT EXISTS emails_local (id INTEGER PRIMARY KEY, destino TEXT NOT NULL, assunto TEXT NOT NULL, mensagem TEXT NOT NULL, criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
-    await run('CREATE TABLE IF NOT EXISTS pontos_hd (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL, motivo TEXT NOT NULL, pontos INTEGER NOT NULL CHECK(pontos BETWEEN 1 AND 900), status TEXT DEFAULT \'Pendente\', criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
-    await run('CREATE TABLE IF NOT EXISTS feedbacks_hd (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL, assunto TEXT NOT NULL, mensagem TEXT NOT NULL, status TEXT DEFAULT \'Pendente\', criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
-    await run('INSERT OR IGNORE INTO hd_migracoes(versao) VALUES(1)');
-    await run('INSERT OR IGNORE INTO hd_migracoes(versao) VALUES(2)');
-    for(const [username,profile,matricula] of [['adm@healthdata.com','adm',null],['amb@healthdata.com','amb',null],['func@healthdata.com','fun','12345']]){
-      const {salt,hash}=hashPassword('1234');
-      await run('INSERT INTO usuarios(username,profile,password_salt,password_hash,matricula) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM usuarios WHERE username=?)',[username,profile,salt,hash,matricula,username]);
-      await run('UPDATE usuarios SET profile=?, matricula=COALESCE(matricula,?),password_salt=?,password_hash=? WHERE username=? AND (password_hash IS NULL OR password_salt IS NULL)',[profile,matricula,salt,hash,username]);
-    }
-    await run("UPDATE usuarios SET profile='fun',matricula='12345' WHERE username='func@healthdata.com' AND (matricula IS NULL OR matricula='')");
-    await run("INSERT INTO colaboradores(nome,matricula,cargo,setor) SELECT 'Colaborador Demo','12345','Operador','Produção' WHERE NOT EXISTS(SELECT 1 FROM colaboradores WHERE matricula='12345')");
-  }
+  const migrate = () => require('./migracao')(run, get, all, hashPassword);
   app.post('/api/login',safe(async(req,res)=>{
     const {username,password,profile,remember}=req.body||{};
     if(typeof username!=='string'||typeof password!=='string'||password.length>256||!['adm','amb','fun'].includes(profile))return fail(res,400,'Informe usuário, senha e perfil.');

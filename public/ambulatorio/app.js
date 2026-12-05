@@ -349,7 +349,7 @@ function renderizarTabela() {
 
     let statusClass = 'status-green';
     if (item.status === 'Pendente') statusClass = 'status-yellow';
-    if (item.status === 'Afastado') statusClass = 'status-red';
+    if (item.status === 'Desativado') statusClass = 'status-red';
 
     return `
       <tr>

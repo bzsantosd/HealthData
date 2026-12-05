@@ -130,6 +130,11 @@ async function carregarPerfil() {
     setText('perfilNome', data.nome);
     setText('perfilResumo', `${data.cargo} · ${data.setor}`);
     setText('perfilStatus', `${data.turno} — ${data.status}`);
+    const badge = document.getElementById('perfilStatus');
+    if (badge) {
+      badge.classList.toggle('badge-status-green', data.status === 'Ativo');
+      badge.style.color = data.status === 'Pendente' ? '#d97706' : data.status === 'Desativado' ? '#dc2626' : '';
+    }
     setText('perfilNomeCompleto', data.nome);
     setText('perfilNascimento', data.dataNascimento);
     setText('perfilIdade', data.idade ? `${data.idade} anos` : '-');

@@ -16,6 +16,17 @@ async function test(){
   try{
     let ready=false;for(let i=0;i<100;i++){try{if((await fetch(base+'/login')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,'Servidor iniciou');
     const adm=await login('adm@healthdata.com','adm'),amb=await login('amb@healthdata.com','amb'),fun=await login('func@healthdata.com','fun');
+    const colaboradores=await (await expect('/api/colaboradores','GET',null,adm)).json();
+    assert.equal(colaboradores.length,4);
+    assert.ok(colaboradores.every(c=>['Manhã','Tarde','Noite'].includes(c.turno)));
+    assert.ok(colaboradores.every(c=>['Pendente','Ativo','Desativado'].includes(c.status)));
+    const novo={nome:'Teste de migração',matricula:'TESTE-001',cargo:'Teste',setor:'Teste',turno:'Manhã',status:'Ativo'};
+    await expect('/api/colaboradores','POST',{...novo,turno:'Turno A'},adm,400);
+    await expect('/api/colaboradores','POST',{...novo,status:'Afastado'},adm,400);
+    const criado=await (await expect('/api/colaboradores','POST',novo,adm,201)).json();
+    await expect('/api/colaboradores/'+criado.id,'PUT',{...novo,turno:'Tarde',status:'Desativado'},adm);
+    await expect('/api/colaboradores/'+criado.id,'PUT',{...novo,status:'Inativo'},amb,400);
+    await expect('/api/colaboradores/'+criado.id,'DELETE',null,adm);
     await expect('/api/funcionario/perfil','GET',null,fun);
     await expect('/api/funcionario/perfil','GET',null,adm,403);
     await expect('/api/admin/relatorios','GET',null,fun,403);

@@ -44,7 +44,7 @@ npm install
 npm start
 ```
 
-Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco padrão `healthdata.local.db` é criado automaticamente e ignorado pelo Git. As migrações preservam os registros existentes no banco ativo. Para reutilizar um banco antigo, configure `HEALTHDATA_DB` com seu caminho antes de iniciar; os arquivos antigos não são modificados por padrão.
+Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco padrão `healthdata.local.db` é criado automaticamente por `migracao.js`, que aplica a estrutura, os dados demonstrativos e as migrações em transação. A versão 3 padroniza turnos e status sem recriar registros existentes. Os antigos `database.db` e `banco.db` não são necessários. O cadastro legado de teste sem senha permanece em `usuarios_legado`, sem acesso ao sistema. Para migrar uma cópia local antiga, configure `HEALTHDATA_DB` com seu caminho antes de iniciar. Não é necessário copiar `node_modules`: `npm install` instala as dependências.
 
 | Perfil | E-mail inicial | Senha inicial |
 | --- | --- | --- |
@@ -56,4 +56,12 @@ As contas ausentes são criadas automaticamente; senhas já alteradas são prese
 
 Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de integração local é `npm run test:integracao`.
 
-O servidor escuta apenas na máquina local. Não publique o protótipo nem utilize dados clínicos reais; os bancos antigos e node_modules já versionados devem ser revisados antes de distribuição.
+## Padronização de colaboradores
+
+- Turnos: Manhã, Tarde e Noite. Na migração, Turno A/B/C correspondem a Manhã/Tarde/Noite; valores desconhecidos passam a Manhã e devem ser conferidos.
+- Status: Pendente, Ativo e Desativado. Afastado e Inativo passam a Desativado; valores desconhecidos passam a Pendente. Os estados de ASO, exames, publicações e médicos continuam independentes.
+- As opções são validadas na interface, API e SQLite.
+
+Consulte [ALTERACOES.md](ALTERACOES.md) para o histórico das melhorias.
+
+O servidor escuta apenas na máquina local. Utilize exclusivamente dados fictícios; não publique este protótipo em produção.

@@ -61,153 +61,6 @@ app.use('/funcionario', express.static(path.join(__dirname, 'public/funcionario'
 
 // Banco de Dados SQLite
 // Inicialização das Tabelas do Banco de Dados
-db.serialize(() => {
-  db.run(`
-    CREATE TABLE IF NOT EXISTS usuarios (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT NOT NULL UNIQUE,
-      profile TEXT NOT NULL,
-      password_salt TEXT NOT NULL,
-      password_hash TEXT NOT NULL,
-      matricula TEXT
-    )
-  `);
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS colaboradores (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nome TEXT NOT NULL,
-      matricula TEXT NOT NULL,
-      cargo TEXT,
-      setor TEXT,
-      turno TEXT,
-      status TEXT DEFAULT 'Ativo',
-      aso_status TEXT DEFAULT 'Em dia',
-      admissao TEXT,
-      favorito INTEGER DEFAULT 0,
-      ultimo_exame TEXT,
-      proximo_exame TEXT
-    )
-  `);
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS exames (
-      id TEXT PRIMARY KEY,
-      colaborador TEXT NOT NULL,
-      tipo TEXT NOT NULL,
-      data TEXT NOT NULL,
-      resultado TEXT DEFAULT 'Normal',
-      medico TEXT,
-      observacao TEXT
-    )
-  `);
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS medicos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nome TEXT NOT NULL,
-      especialidade TEXT NOT NULL,
-      crm TEXT NOT NULL,
-      telefone TEXT,
-      email TEXT,
-      status TEXT DEFAULT 'Disponível',
-      atendimentos INTEGER DEFAULT 0,
-      avaliacao REAL DEFAULT 5.0
-    )
-  `);
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS publicacoes (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      titulo TEXT NOT NULL,
-      descricao TEXT NOT NULL,
-      categoria TEXT NOT NULL,
-      informacao TEXT,
-      status TEXT DEFAULT 'EM ANDAMENTO',
-      imagem TEXT,
-      criado_em TEXT DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  db.get('SELECT COUNT(*) AS total FROM publicacoes', [], (err, row) => {
-    if (err) {
-      console.error('Erro ao verificar publicações:', err.message);
-      return;
-    }
-    if (Number(row?.total) > 0) return;
-
-    const publicacoes = [
-      ['Exames Periódicos — Ciclo 2026/2027', 'Consulte o ambulatório para conferir o calendário de exames periódicos.', 'PERIÓDICO', 'Ambulatório HealthData', 'EM ANDAMENTO'],
-      ['Saúde e segurança no trabalho', 'Acompanhe as orientações e campanhas publicadas pela equipe de saúde ocupacional.', 'CAMPANHA', 'Equipe HealthData', 'EM ANDAMENTO']
-    ];
-    const insert = db.prepare(`
-      INSERT INTO publicacoes (titulo, descricao, categoria, informacao, status)
-      VALUES (?, ?, ?, ?, ?)
-    `);
-    publicacoes.forEach((item) => insert.run(item));
-    insert.finalize();
-  });
-
-  // Dados Iniciais (Seed)
-  db.get('SELECT COUNT(*) AS total FROM colaboradores', [], (err, row) => {
-    if (err) return;
-    if (row && Number(row.total) === 0) {
-      const seedData = [
-        ['Maria Fernandes', '12345', 'Op. de Máquina', 'Linha de Produção 3', 'Turno A', 'Ativo', 'A vencer', '03/2011', 0],
-        ['Ana Lima', '12347', 'Analista SST', 'SST', 'Turno B', 'Ativo', 'Vencido', '07/2018', 1],
-        ['Felipe Alves', '12350', 'Auxiliar de Manutenção', 'Manutenção', 'Turno C', 'Pendente', 'Em dia', '11/2020', 0],
-        ['Carlos Souza', '12352', 'Operador Logístico', 'Logística', 'Turno A', 'Ativo', 'Em dia', '05/2019', 0]
-      ];
-
-      const insert = db.prepare(`
-        INSERT INTO colaboradores (nome, matricula, cargo, setor, turno, status, aso_status, admissao, favorito)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      seedData.forEach((item) => insert.run(item));
-      insert.finalize();
-    }
-  });
-
-  db.get('SELECT COUNT(*) AS total FROM medicos', [], (err, row) => {
-    if (err) return;
-    if (row && Number(row.total) === 0) {
-      const medicos = [
-        ['Dra. Sabrina Fonseca', 'Cardiologia', 'CRM-SP 125486', '(11) 99988-1122', 'sabrina@saude.com', 'Disponível', 18, 4.9],
-        ['Dr. André Nogueira', 'Ortopedia', 'CRM-SP 984521', '(11) 98877-4312', 'andre@saude.com', 'Disponível', 25, 4.8],
-        ['Dr. Roberto Lima', 'Clínica Médica', 'CRM-SP 774512', '(11) 99712-9901', 'roberto@saude.com', 'Ocupado', 10, 4.7]
-      ];
-
-      const insert = db.prepare(`
-        INSERT INTO medicos (nome, especialidade, crm, telefone, email, status, atendimentos, avaliacao)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      medicos.forEach((item) => insert.run(item));
-      insert.finalize();
-    }
-  });
-
-  db.get('SELECT COUNT(*) AS total FROM exames', [], (err, row) => {
-    if (err) return;
-    if (row && Number(row.total) === 0) {
-      const exames = [
-        ['EX-1001', 'Maria Fernandes', 'Admissional', '2026-07-15', 'Normal', 'Dra. Sabrina Fonseca', 'Sem restrições'],
-        ['EX-1002', 'Ana Lima', 'Periódico', '2026-07-22', 'Alterado', 'Dr. André Nogueira', 'Acompanhamento cardiológico recomendado'],
-        ['EX-1003', 'Felipe Alves', 'Retorno', '2026-08-02', 'Em Análise', 'Dr. Roberto Lima', 'Solicitado exame complementar']
-      ];
-
-      const insert = db.prepare(`
-        INSERT INTO exames (id, colaborador, tipo, data, resultado, medico, observacao)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      exames.forEach((item) => insert.run(item));
-      insert.finalize();
-    }
-  });
-});
-
 // ==========================================
 // ROTAS DA API: AUTENTICAÇÃO / LOGIN
 // ==========================================
@@ -384,17 +237,22 @@ app.get('/api/colaboradores/:id', (req, res) => {
   });
 });
 
+function validarColaborador(payload) {
+  if (typeof payload.nome !== 'string' || !payload.nome.trim() || typeof payload.matricula !== 'string' || !payload.matricula.trim()) return 'Nome e matrícula são obrigatórios.';
+  if (!['Manhã', 'Tarde', 'Noite'].includes(payload.turno)) return 'Selecione um turno válido: Manhã, Tarde ou Noite.';
+  if (!['Pendente', 'Ativo', 'Desativado'].includes(payload.status)) return 'Selecione um status válido: Pendente, Ativo ou Desativado.';
+  return null;
+}
+
 app.post('/api/colaboradores', (req, res) => {
   const payload = req.body || {};
-  const nome = (payload.nome || '').trim();
-  const matricula = (payload.matricula || '').trim();
-
-  if (!nome || !matricula) {
-    return res.status(400).json({ error: 'Nome e matrícula são obrigatórios.' });
-  }
+  const erro = validarColaborador(payload);
+  if (erro) return res.status(400).json({ error: erro });
+  const nome = payload.nome.trim();
+  const matricula = payload.matricula.trim();
 
   const query = `INSERT INTO colaboradores (nome, matricula, cargo, setor, turno, status, aso_status, admissao, favorito) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-  const values = [nome, matricula, payload.cargo || '', payload.setor || '', payload.turno || '', payload.status || 'Ativo', payload.aso_status || 'Em dia', payload.admissao || '', payload.favorito ? 1 : 0];
+  const values = [nome, matricula, payload.cargo || '', payload.setor || '', payload.turno, payload.status, payload.aso_status || 'Em dia', payload.admissao || '', payload.favorito ? 1 : 0];
 
   db.run(query, values, function (err) {
     if (err) return res.status(500).json({ error: err.message });
@@ -408,9 +266,11 @@ app.post('/api/colaboradores', (req, res) => {
 app.put('/api/colaboradores/:id', (req, res) => {
   const { id } = req.params;
   const payload = req.body || {};
+  const erro = validarColaborador(payload);
+  if (erro) return res.status(400).json({ error: erro });
 
   const query = `UPDATE colaboradores SET nome = ?, matricula = ?, cargo = ?, setor = ?, turno = ?, status = ?, aso_status = ?, admissao = ?, favorito = ? WHERE id = ?`;
-  const values = [(payload.nome || '').trim(), (payload.matricula || '').trim(), payload.cargo || '', payload.setor || '', payload.turno || '', payload.status || 'Ativo', payload.aso_status || 'Em dia', payload.admissao || '', payload.favorito ? 1 : 0, id];
+  const values = [(payload.nome || '').trim(), (payload.matricula || '').trim(), payload.cargo || '', payload.setor || '', payload.turno, payload.status, payload.aso_status || 'Em dia', payload.admissao || '', payload.favorito ? 1 : 0, id];
 
   db.run(query, values, function (err) {
     if (err) return res.status(500).json({ error: err.message });
