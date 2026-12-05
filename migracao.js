@@ -17,6 +17,7 @@ module.exports = async (run, get, all, hashPassword) => {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       nome TEXT NOT NULL,
       matricula TEXT NOT NULL,
+      email TEXT,
       cargo TEXT,
       setor TEXT,
       turno TEXT NOT NULL DEFAULT 'Manhã' CHECK(turno IN ('Manhã','Tarde','Noite')),
@@ -59,7 +60,8 @@ module.exports = async (run, get, all, hashPassword) => {
     )`);
     const columns = {
       usuarios:{matricula:'TEXT',password_salt:'TEXT',password_hash:'TEXT',profile:'TEXT'},
-      colaboradores:{turno:'TEXT',status:"TEXT DEFAULT 'Ativo'",aso_status:"TEXT DEFAULT 'Em dia'",admissao:'TEXT',favorito:'INTEGER DEFAULT 0',alergias:"TEXT DEFAULT ''",comorbidades:"TEXT DEFAULT ''",ultimo_exame:'TEXT',proximo_exame:'TEXT'},
+      colaboradores:{email:'TEXT',turno:'TEXT',status:"TEXT DEFAULT 'Ativo'",aso_status:"TEXT DEFAULT 'Em dia'",admissao:'TEXT',favorito:'INTEGER DEFAULT 0',alergias:"TEXT DEFAULT ''",comorbidades:"TEXT DEFAULT ''",ultimo_exame:'TEXT',proximo_exame:'TEXT'},
+      medicos:{email:'TEXT'},
       publicacoes:{imagem:'TEXT',informacao:'TEXT',status:"TEXT DEFAULT 'EM ANDAMENTO'"}
     };
     for(const [table,defs] of Object.entries(columns)){
@@ -141,6 +143,39 @@ module.exports = async (run, get, all, hashPassword) => {
     await run("UPDATE usuarios SET profile='fun',matricula='12345' WHERE username='func@healthdata.com' AND (matricula IS NULL OR matricula='')");
 
     await run("INSERT INTO colaboradores(nome,matricula,cargo,setor,turno,status) SELECT 'Colaborador Demo','12345','Operador','Produção','Manhã','Ativo' WHERE NOT EXISTS(SELECT 1 FROM colaboradores WHERE matricula='12345')");
+    if (!await get('SELECT versao FROM hd_migracoes WHERE versao=4')) {
+      const seedEmails = {'12345':'func@healthdata.com','12347':'ana.lima@healthdata.com','12350':'felipe.alves@healthdata.com','2545':'lulu@healthdata.com'};
+      const used = new Set((await all('SELECT username FROM usuarios')).map(u=>u.username.toLowerCase()));
+      const valid = v => typeof v==='string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+      const reserve = (preferred, fallback) => {
+        let email = valid(preferred) ? preferred.trim().toLowerCase() : fallback;
+        if (used.has(email)) {
+          email = fallback;
+          let n=1;
+          while (used.has(email)) email=fallback.replace('@','-'+(n++)+'@');
+        }
+        used.add(email);
+        return email;
+      };
+      for (const c of await all('SELECT id,matricula,email FROM colaboradores ORDER BY id')) {
+        const account = await get("SELECT username FROM usuarios WHERE matricula=? AND profile='fun' ORDER BY id LIMIT 1",[c.matricula]);
+        const email = account ? account.username : reserve(c.email || seedEmails[c.matricula], 'funcionario-'+c.id+'@example.invalid');
+        await run('UPDATE colaboradores SET email=? WHERE id=?',[email,c.id]);
+        if (!account) {
+          const {salt,hash}=hashPassword('1234');
+          await run("INSERT INTO usuarios(username,profile,password_salt,password_hash,matricula) VALUES(?,'fun',?,?,?)",[email,salt,hash,c.matricula]);
+        }
+      }
+      for (const d of await all('SELECT id,email FROM medicos ORDER BY id')) {
+        const email=reserve(d.email,'medico-'+d.id+'@example.invalid');
+        await run('UPDATE medicos SET email=? WHERE id=?',[email,d.id]);
+        const {salt,hash}=hashPassword('1234');
+        await run("INSERT INTO usuarios(username,profile,password_salt,password_hash,matricula) VALUES(?,'amb',?,?,NULL)",[email,salt,hash]);
+      }
+      await run('INSERT INTO hd_migracoes(versao) VALUES(4)');
+    }
+    await run('CREATE UNIQUE INDEX IF NOT EXISTS hd_colaborador_email ON colaboradores(email COLLATE NOCASE)');
+    await run('CREATE UNIQUE INDEX IF NOT EXISTS hd_medico_email ON medicos(email COLLATE NOCASE)');
     await run('COMMIT');
   } catch (error) {
     await run('ROLLBACK');

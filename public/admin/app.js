@@ -140,6 +140,11 @@ const form = document.getElementById('colabForm');
 
 function openModal(editData = null) {
   form.reset();
+  document.getElementById('colabEmail').readOnly = !!editData;
+  document.getElementById('matricula').readOnly = !!editData;
+  document.getElementById('colabPasswordGroup').hidden = !!editData;
+  document.getElementById('colabPassword').required = !editData;
+  document.getElementById('colabPassword').disabled = !!editData;
   document.getElementById('colabId').value = '';
   document.getElementById('modalTitle').innerText = 'Cadastrar Colaborador';
 
@@ -148,6 +153,7 @@ function openModal(editData = null) {
     document.getElementById('colabId').value = editData.id;
     document.getElementById('nome').value = editData.nome || '';
     document.getElementById('matricula').value = editData.matricula || '';
+    document.getElementById('colabEmail').value = editData.email || '';
     document.getElementById('cargo').value = editData.cargo || '';
     document.getElementById('setor').value = editData.setor || '';
     document.getElementById('turno').value = editData.turno || '';
@@ -309,21 +315,21 @@ function renderizarTabela() {
           <div class="colab-cell">
             <div class="circle-avatar" style="background-color: ${avatarBg}">${initials}</div>
             <div>
-              <div class="colab-name">${item.nome}</div>
-              <div class="colab-sub">Mat. ${item.matricula} · ${item.cargo}</div>
+              <div class="colab-name">${escapeHtml(item.nome)}</div>
+              <div class="colab-sub">Mat. ${escapeHtml(item.matricula)} · ${escapeHtml(item.cargo)}</div><div class="colab-sub">${escapeHtml(item.email || "")}</div>
             </div>
           </div>
         </td>
         <td>
-          <div style="color: var(--text-main);">${item.setor}</div>
+          <div style="color: var(--text-main);">${escapeHtml(item.setor)}</div>
           <div class="colab-sub">${item.turno}</div>
         </td>
         <td><span class="badge-status ${statusClass}">${item.status || 'Ativo'}</span></td>
         <td><span class="badge-status ${asoClass}">${item.aso_status}</span></td>
         <td style="color: var(--text-muted);">${item.admissao || '-'}</td>
         <td style="text-align: right;">
-          <button class="action-btn" title="Editar" onclick='prepararEdicao(${JSON.stringify(item)})'>✏️</button>
-          <button class="action-btn" title="Excluir" onclick="deletarColaborador(${item.id})">🗑️</button>
+          <button class="action-btn" title="Editar" onclick='prepararEdicao(${Number(item.id)})'>✏️</button>
+          <button class="action-btn" title="Desativar" onclick="deletarColaborador(${item.id})">🗑️</button>
         </td>
       </tr>
     `;
@@ -342,6 +348,8 @@ form?.addEventListener('submit', async (e) => {
   const payload = {
     nome: document.getElementById('nome').value,
     matricula: document.getElementById('matricula').value,
+    email: document.getElementById('colabEmail').value,
+    ...(!id ? {password:document.getElementById('colabPassword').value} : {}),
     cargo: document.getElementById('cargo').value,
     setor: document.getElementById('setor').value,
     turno: document.getElementById('turno').value,
@@ -373,7 +381,7 @@ form?.addEventListener('submit', async (e) => {
   }
 });
 
-window.prepararEdicao = (item) => openModal(item);
+window.prepararEdicao = (id) => openModal(todosColaboradores.find(item=>item.id===id));
 
 window.toggleFavorito = async (id, estadoAtual) => {
   try {
@@ -389,9 +397,10 @@ window.toggleFavorito = async (id, estadoAtual) => {
 };
 
 window.deletarColaborador = async (id) => {
-  if (confirm('Deseja realmente excluir este colaborador?')) {
+  if (confirm('Deseja desativar este colaborador? O histórico será preservado.')) {
     try {
-      await fetch(`/api/colaboradores/${id}`, { method: 'DELETE' });
+      const response = await fetch(`/api/colaboradores/${id}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Não foi possível desativar.');
       carregarColaboradores();
     } catch (err) {
       console.error("Erro ao excluir:", err);
@@ -404,3 +413,26 @@ carregarColaboradores();
 carregarIndicadores();
 carregarPublicacoes();
 carregarAlertas();
+document.getElementById('btnCadastroFuncionario')?.addEventListener('click',()=>openModal());
+async function carregarMedicosAdmin(){
+  const root=document.getElementById('adminMedicosList');
+  if(!root)return;
+  try{
+    const response=await fetch('/api/admin/medicos');
+    if(!response.ok)throw new Error();
+    const rows=await response.json();
+    root.innerHTML=rows.map(m=>'<div class="hd-row"><strong>'+escapeHtml(m.nome)+'</strong> · '+escapeHtml(m.especialidade)+' · '+escapeHtml(m.crm)+'<p class="subtitle">'+escapeHtml(m.email)+' · '+escapeHtml(m.status)+'</p></div>').join('')||'<p>Nenhum médico cadastrado.</p>';
+  }catch{root.textContent='Não foi possível consultar os médicos.';}
+}
+document.querySelector('[data-tab="tab-cadastros"]')?.addEventListener('click',carregarMedicosAdmin);
+document.getElementById('adminMedicoForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,btn=form.querySelector('button[type=submit]'),status=document.getElementById('cadMedMensagem');
+  btn.disabled=true;
+  try{
+    const response=await fetch('/api/admin/medicos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Erro no cadastro.');
+    form.reset();status.textContent='Médico cadastrado. O acesso Ambulatório já está disponível.';await carregarMedicosAdmin();
+  }catch(error){status.textContent=error.message;}finally{btn.disabled=false;}
+});

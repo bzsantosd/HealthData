@@ -180,36 +180,81 @@ app.get('/api/ambulatorio/medicos', (req, res) => {
   });
 });
 
-app.post('/api/ambulatorio/medicos', (req, res) => {
-  const { nome, especialidade, crm, telefone, email, status } = req.body;
-  const query = `INSERT INTO medicos (nome, especialidade, crm, telefone, email, status) VALUES (?, ?, ?, ?, ?, ?)`;
-  
-  db.run(query, [nome, especialidade, crm, telefone, email, status || 'Disponível'], function(err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID, ...req.body });
+function emailNormalizado(value) {
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return email.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+function texto(value) { return typeof value === 'string' ? value.trim() : ''; }
+function senhaValida(value) { return typeof value === 'string' && value.length >= 4 && value.length <= 256; }
+function erroCadastro(status,message) { return Object.assign(new Error(message),{status}); }
+const cadastroSeguro = handler => async (req,res) => {
+  try { await handler(req,res); }
+  catch (error) {
+    if (error.status) return res.status(error.status).json({error:error.message});
+    if (error.code && error.code.startsWith('SQLITE_CONSTRAINT')) return res.status(409).json({error:'E-mail ou matrícula já cadastrados.'});
+    console.error(error.message);
+    res.status(500).json({error:'Não foi possível salvar o cadastro.'});
+  }
+};
+async function transacaoCadastro(fn) {
+  const conn = new sqlite3.Database(dbPath);
+  conn.configure('busyTimeout',5000);
+  const run=(sql,p=[])=>new Promise((resolve,reject)=>conn.run(sql,p,function(e){e?reject(e):resolve(this);}));
+  const get=(sql,p=[])=>new Promise((resolve,reject)=>conn.get(sql,p,(e,r)=>e?reject(e):resolve(r)));
+  try {
+    await run('BEGIN IMMEDIATE');
+    const result=await fn(run,get);
+    await run('COMMIT');
+    return result;
+  } catch(error) {
+    await run('ROLLBACK').catch(()=>{});
+    throw error;
+  } finally { await new Promise(resolve=>conn.close(()=>resolve())); }
+}
+async function criarConta(run,get,email,profile,password,matricula=null) {
+  if(await get('SELECT id FROM usuarios WHERE username=? COLLATE NOCASE',[email]))throw erroCadastro(409,'E-mail já cadastrado.');
+  const {salt,hash}=criarHashSenha(password);
+  await run('INSERT INTO usuarios(username,profile,password_salt,password_hash,matricula) VALUES(?,?,?,?,?)',[email,profile,salt,hash,matricula]);
+}
+function validarMedico(p,novo) {
+  if(!texto(p.nome)||!texto(p.especialidade)||!texto(p.crm)||!emailNormalizado(p.email))return 'Informe nome, especialidade, CRM e e-mail válido.';
+  if(!['Disponível','Ocupado','Indisponível'].includes(p.status))return 'Status médico inválido.';
+  if(novo&&!senhaValida(p.password))return 'Informe uma senha de 4 a 256 caracteres.';
+  return null;
+}
+const criarMedico=cadastroSeguro(async(req,res)=>{
+  const p=req.body||{},erro=validarMedico(p,true);
+  if(erro)return res.status(400).json({error:erro});
+  const email=emailNormalizado(p.email);
+  const result=await transacaoCadastro(async(run,get)=>{
+    if(await get('SELECT id FROM medicos WHERE crm=? COLLATE NOCASE',[texto(p.crm)]))throw erroCadastro(409,'CRM já cadastrado.');
+    await criarConta(run,get,email,'amb',p.password);
+    const r=await run('INSERT INTO medicos(nome,especialidade,crm,telefone,email,status) VALUES(?,?,?,?,?,?)',[texto(p.nome),texto(p.especialidade),texto(p.crm),texto(p.telefone),email,p.status]);
+    return await get('SELECT * FROM medicos WHERE id=?',[r.lastID]);
   });
+  res.status(201).json(result);
 });
-
-app.put('/api/ambulatorio/medicos/:id', (req, res) => {
-  const { id } = req.params;
-  const { nome, especialidade, crm, telefone, email, status, atendimentos, avaliacao } = req.body;
-  const query = `UPDATE medicos SET nome = ?, especialidade = ?, crm = ?, telefone = ?, email = ?, status = ?, atendimentos = ?, avaliacao = ? WHERE id = ?`;
-
-  db.run(query, [nome, especialidade, crm, telefone, email, status || 'Disponível', atendimentos || 0, avaliacao || 5.0, id], function(err) {
-    if (err) return res.status(500).json({ error: err.message });
-    if (this.changes === 0) return res.status(404).json({ error: 'Médico não encontrado' });
-    res.json({ id: Number(id), nome, especialidade, crm, telefone, email, status: status || 'Disponível', atendimentos: atendimentos || 0, avaliacao: avaliacao || 5.0 });
+app.post('/api/admin/medicos',criarMedico);
+app.get('/api/admin/medicos', (req,res)=>{
+  db.all('SELECT * FROM medicos ORDER BY nome',[],(err,rows)=>err?res.status(500).json({error:'Erro ao consultar médicos.'}):res.json(rows));
+});
+app.post('/api/ambulatorio/medicos', (req,res)=>res.status(403).json({error:'O cadastro de médicos é exclusivo do administrador.'}));
+app.put('/api/ambulatorio/medicos/:id',cadastroSeguro(async(req,res)=>{
+  const p=req.body||{},erro=validarMedico(p,false);
+  if(erro)return res.status(400).json({error:erro});
+  const result=await transacaoCadastro(async(run,get)=>{
+    const row=await get('SELECT * FROM medicos WHERE id=?',[req.params.id]);
+    if(!row)throw erroCadastro(404,'Médico não encontrado.');
+    if(emailNormalizado(p.email)!==row.email.toLowerCase())throw erroCadastro(400,'O e-mail vinculado ao acesso não pode ser alterado nesta tela.');
+    if(await get('SELECT id FROM medicos WHERE crm=? COLLATE NOCASE AND id<>?',[texto(p.crm),row.id]))throw erroCadastro(409,'CRM já cadastrado.');
+    const atendimentos=Number(p.atendimentos??row.atendimentos??0),avaliacao=Number(p.avaliacao??row.avaliacao??5);
+    if(!Number.isInteger(atendimentos)||atendimentos<0||!Number.isFinite(avaliacao)||avaliacao<0||avaliacao>5)throw erroCadastro(400,'Atendimentos ou avaliação inválidos.');
+    await run('UPDATE medicos SET nome=?,especialidade=?,crm=?,telefone=?,status=?,atendimentos=?,avaliacao=? WHERE id=?',[texto(p.nome),texto(p.especialidade),texto(p.crm),texto(p.telefone),p.status,atendimentos,avaliacao,row.id]);
+    return await get('SELECT * FROM medicos WHERE id=?',[row.id]);
   });
-});
-
-app.delete('/api/ambulatorio/medicos/:id', (req, res) => {
-  const { id } = req.params;
-  db.run('DELETE FROM medicos WHERE id = ?', [id], function(err) {
-    if (err) return res.status(500).json({ error: err.message });
-    if (this.changes === 0) return res.status(404).json({ error: 'Médico não encontrado' });
-    res.json({ ok: true, deletedId: Number(id) });
-  });
-});
+  res.json(result);
+}));
+app.delete('/api/ambulatorio/medicos/:id', (req,res)=>res.status(403).json({error:'Utilize o status Indisponível para manter o histórico do médico.'}));
 
 app.get('/api/ambulatorio/colaboradores', (req, res) => {
   db.all('SELECT * FROM colaboradores', [], (err, rows) => {
@@ -239,48 +284,38 @@ app.get('/api/colaboradores/:id', (req, res) => {
 
 function validarColaborador(payload) {
   if (typeof payload.nome !== 'string' || !payload.nome.trim() || typeof payload.matricula !== 'string' || !payload.matricula.trim()) return 'Nome e matrícula são obrigatórios.';
+  if (!emailNormalizado(payload.email)) return 'Informe um e-mail válido.';
   if (!['Manhã', 'Tarde', 'Noite'].includes(payload.turno)) return 'Selecione um turno válido: Manhã, Tarde ou Noite.';
   if (!['Pendente', 'Ativo', 'Desativado'].includes(payload.status)) return 'Selecione um status válido: Pendente, Ativo ou Desativado.';
   return null;
 }
 
-app.post('/api/colaboradores', (req, res) => {
-  const payload = req.body || {};
-  const erro = validarColaborador(payload);
-  if (erro) return res.status(400).json({ error: erro });
-  const nome = payload.nome.trim();
-  const matricula = payload.matricula.trim();
-
-  const query = `INSERT INTO colaboradores (nome, matricula, cargo, setor, turno, status, aso_status, admissao, favorito) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-  const values = [nome, matricula, payload.cargo || '', payload.setor || '', payload.turno, payload.status, payload.aso_status || 'Em dia', payload.admissao || '', payload.favorito ? 1 : 0];
-
-  db.run(query, values, function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    db.get('SELECT * FROM colaboradores WHERE id = ?', [this.lastID], (selectErr, row) => {
-      if (selectErr) return res.status(500).json({ error: selectErr.message });
-      res.status(201).json(row);
-    });
+app.post('/api/colaboradores', cadastroSeguro(async (req,res)=>{
+  if(req.user.profile!=='adm')return res.status(403).json({error:'Cadastro exclusivo do administrador.'});
+  const p=req.body||{},erro=validarColaborador(p);
+  if(erro)return res.status(400).json({error:erro});
+  if(!senhaValida(p.password))return res.status(400).json({error:'Informe uma senha de 4 a 256 caracteres.'});
+  const email=emailNormalizado(p.email),matricula=texto(p.matricula);
+  const result=await transacaoCadastro(async(run,get)=>{
+    if(await get('SELECT id FROM colaboradores WHERE matricula=?',[matricula]))throw erroCadastro(409,'Matrícula já cadastrada.');
+    await criarConta(run,get,email,'fun',p.password,matricula);
+    const r=await run('INSERT INTO colaboradores(nome,matricula,email,cargo,setor,turno,status,aso_status,admissao,favorito) VALUES(?,?,?,?,?,?,?,?,?,?)',[texto(p.nome),matricula,email,texto(p.cargo),texto(p.setor),p.turno,p.status,p.aso_status||'Em dia',texto(p.admissao),p.favorito?1:0]);
+    return await get('SELECT * FROM colaboradores WHERE id=?',[r.lastID]);
   });
-});
-
-app.put('/api/colaboradores/:id', (req, res) => {
-  const { id } = req.params;
-  const payload = req.body || {};
-  const erro = validarColaborador(payload);
-  if (erro) return res.status(400).json({ error: erro });
-
-  const query = `UPDATE colaboradores SET nome = ?, matricula = ?, cargo = ?, setor = ?, turno = ?, status = ?, aso_status = ?, admissao = ?, favorito = ? WHERE id = ?`;
-  const values = [(payload.nome || '').trim(), (payload.matricula || '').trim(), payload.cargo || '', payload.setor || '', payload.turno, payload.status, payload.aso_status || 'Em dia', payload.admissao || '', payload.favorito ? 1 : 0, id];
-
-  db.run(query, values, function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    if (this.changes === 0) return res.status(404).json({ error: 'Colaborador não encontrado' });
-    db.get('SELECT * FROM colaboradores WHERE id = ?', [id], (selectErr, row) => {
-      if (selectErr) return res.status(500).json({ error: selectErr.message });
-      res.json(row);
-    });
+  res.status(201).json(result);
+}));
+app.put('/api/colaboradores/:id', cadastroSeguro(async(req,res)=>{
+  const p=req.body||{},erro=validarColaborador(p);
+  if(erro)return res.status(400).json({error:erro});
+  const result=await transacaoCadastro(async(run,get)=>{
+    const row=await get('SELECT * FROM colaboradores WHERE id=?',[req.params.id]);
+    if(!row)throw erroCadastro(404,'Colaborador não encontrado.');
+    if(emailNormalizado(p.email)!==row.email.toLowerCase()||texto(p.matricula)!==row.matricula)throw erroCadastro(400,'E-mail e matrícula vinculados ao acesso não podem ser alterados nesta tela.');
+    await run('UPDATE colaboradores SET nome=?,cargo=?,setor=?,turno=?,status=?,aso_status=?,admissao=? WHERE id=?',[texto(p.nome),texto(p.cargo),texto(p.setor),p.turno,p.status,p.aso_status||'Em dia',texto(p.admissao),row.id]);
+    return await get('SELECT * FROM colaboradores WHERE id=?',[row.id]);
   });
-});
+  res.json(result);
+}));
 
 app.patch('/api/colaboradores/:id/favorito', (req, res) => {
   const { id } = req.params;
@@ -295,10 +330,10 @@ app.patch('/api/colaboradores/:id/favorito', (req, res) => {
 
 app.delete('/api/colaboradores/:id', (req, res) => {
   const { id } = req.params;
-  db.run('DELETE FROM colaboradores WHERE id = ?', [id], function (err) {
+  db.run("UPDATE colaboradores SET status='Desativado' WHERE id = ?", [id], function (err) {
     if (err) return res.status(500).json({ error: err.message });
     if (this.changes === 0) return res.status(404).json({ error: 'Colaborador não encontrado' });
-    res.json({ ok: true, deletedId: Number(id) });
+    res.json({ ok: true, id: Number(id), status: 'Desativado' });
   });
 });
 
@@ -311,6 +346,7 @@ function montarPerfil(row) {
 
   return {
     nome: row.nome,
+    email: row.email,
     matricula: row.matricula,
     cargo: row.cargo || '-',
     setor: row.setor || '-',

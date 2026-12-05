@@ -140,6 +140,7 @@ async function carregarPerfil() {
     setText('perfilIdade', data.idade ? `${data.idade} anos` : '-');
     setText('perfilSangue', data.tipoSanguineo);
     setText('perfilMatricula', data.matricula);
+    setText('perfilEmail', data.email);
     setText('perfilAdmissao', data.admissao);
     setText('perfilCargo', data.cargo);
     setText('perfilSetor', data.setor);

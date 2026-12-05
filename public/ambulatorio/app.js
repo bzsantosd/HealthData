@@ -269,6 +269,9 @@ const form = document.getElementById('colabForm');
 
 function openModal(editData = null) {
   form.reset();
+  document.getElementById('colabEmail').readOnly = !!editData;
+  document.getElementById('matricula').readOnly = !!editData;
+
   document.getElementById('colabId').value = '';
   document.getElementById('modalTitle').innerText = 'Cadastrar Colaborador';
 
@@ -277,6 +280,7 @@ function openModal(editData = null) {
     document.getElementById('colabId').value = editData.id;
     document.getElementById('nome').value = editData.nome || '';
     document.getElementById('matricula').value = editData.matricula || '';
+    document.getElementById('colabEmail').value = editData.email || '';
     document.getElementById('cargo').value = editData.cargo || '';
     document.getElementById('setor').value = editData.setor || '';
     document.getElementById('turno').value = editData.turno || '';
@@ -360,21 +364,20 @@ function renderizarTabela() {
           <div class="colab-cell">
             <div class="circle-avatar" style="background-color: ${avatarBg}">${initials}</div>
             <div>
-              <div class="colab-name">${item.nome}</div>
-              <div class="colab-sub">Mat. ${item.matricula} · ${item.cargo}</div>
+              <div class="colab-name">${escapeHtml(item.nome)}</div>
+              <div class="colab-sub">Mat. ${escapeHtml(item.matricula)} · ${escapeHtml(item.cargo)}</div><div class="colab-sub">${escapeHtml(item.email || "")}</div>
             </div>
           </div>
         </td>
         <td>
-          <div style="color: var(--text-main);">${item.setor}</div>
+          <div style="color: var(--text-main);">${escapeHtml(item.setor)}</div>
           <div class="colab-sub">${item.turno}</div>
         </td>
         <td><span class="badge-status ${statusClass}">${item.status || 'Ativo'}</span></td>
         <td><span class="badge-status ${asoClass}">${item.aso_status}</span></td>
         <td style="color: var(--text-muted);">${item.admissao || '-'}</td>
         <td style="text-align: right;">
-          <button type="button" class="action-btn" title="Editar" onclick='prepararEdicao(${JSON.stringify(item)})'>✏️</button>
-          <button type="button" class="action-btn" title="Excluir" onclick="deletarColaborador(${item.id})">🗑️</button>
+          <button type="button" class="action-btn" title="Editar" onclick='prepararEdicao(${Number(item.id)})'>✏️</button>
         </td>
       </tr>
     `;
@@ -392,6 +395,7 @@ form?.addEventListener('submit', async (e) => {
   const payload = {
     nome: document.getElementById('nome').value,
     matricula: document.getElementById('matricula').value,
+    email: document.getElementById('colabEmail').value,
     cargo: document.getElementById('cargo').value,
     setor: document.getElementById('setor').value,
     turno: document.getElementById('turno').value,
@@ -423,7 +427,7 @@ form?.addEventListener('submit', async (e) => {
   }
 });
 
-window.prepararEdicao = (item) => openModal(item);
+window.prepararEdicao = (id) => openModal(todosColaboradores.find(item=>item.id===id));
 
 window.toggleFavorito = async (id, estadoAtual) => {
   try {
@@ -635,10 +639,13 @@ window.deletarExame = async (id) => {
   }
 };
 
+let medicosAtuais = [];
 async function carregarMedicos() {
   try {
     const res = await fetch('/api/ambulatorio/medicos');
     const medicos = await res.json();
+    if (!res.ok || !Array.isArray(medicos)) throw new Error('Erro ao consultar médicos.');
+    medicosAtuais = medicos;
     const grid = document.getElementById('medicosGrid');
     if (!grid) return;
 
@@ -647,23 +654,22 @@ async function carregarMedicos() {
         <div class="medico-header">
           <div class="medico-avatar">${(m.nome || '').split(' ').map(n => n[0]).join('').slice(0, 2) || 'MD'}</div>
           <div>
-            <h3>${m.nome}</h3>
-            <p class="subtitle">${m.especialidade}</p>
+            <h3>${escapeHtml(m.nome)}</h3>
+            <p class="subtitle">${escapeHtml(m.especialidade)}</p>
           </div>
           <span class="badge ${m.status === 'Disponível' ? 'badge-green' : 'badge-gray'}">${m.status}</span>
         </div>
         <div class="medico-body">
-          <p>CRM/SP ${m.crm}</p>
-          <p>${m.telefone || 'Telefone não informado'}</p>
-          <p>${m.email || 'E-mail não informado'}</p>
+          <p>CRM/SP ${escapeHtml(m.crm)}</p>
+          <p>${escapeHtml(m.telefone || 'Telefone não informado')}</p>
+          <p>${escapeHtml(m.email || 'E-mail não informado')}</p>
         </div>
         <div class="medico-footer">
           <span>Atendimentos: <strong>${m.atendimentos || 0}</strong></span>
           <span class="stars">★ ${Number(m.avaliacao || 5).toFixed(1)}</span>
         </div>
         <div class="medico-actions">
-          <button type="button" class="action-btn" onclick='editarMedico(${JSON.stringify(m)})'>✏️</button>
-          <button type="button" class="action-btn" onclick="deletarMedico(${m.id})">🗑️</button>
+          <button type="button" class="action-btn" onclick='editarMedico(${Number(m.id)})'>✏️</button>
         </div>
       </div>
     `).join('');
@@ -672,7 +678,7 @@ async function carregarMedicos() {
   }
 }
 
-window.editarMedico = (item) => openMedicoModal(item);
+window.editarMedico = (id) => openMedicoModal(medicosAtuais.find(m=>m.id===id));
 
 window.deletarMedico = async (id) => {
   if (!confirm('Deseja realmente excluir este médico?')) return;

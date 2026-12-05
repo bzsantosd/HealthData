@@ -40,16 +40,17 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
   app.post('/api/login',safe(async(req,res)=>{
     const {username,password,profile,remember}=req.body||{};
     if(typeof username!=='string'||typeof password!=='string'||password.length>256||!['adm','amb','fun'].includes(profile))return fail(res,400,'Informe usuário, senha e perfil.');
-    const user=await get('SELECT * FROM usuarios WHERE username=? AND profile=?',[username.trim(),profile]);
+    const user=await get('SELECT * FROM usuarios WHERE username=? COLLATE NOCASE AND profile=?',[username.trim(),profile]);
     if(!user||!user.password_hash||!verifyPassword(password,user.password_salt,user.password_hash))return fail(res,401,'E-mail, senha ou perfil incorretos.');
+    if(user.profile==='fun'&&!await get("SELECT id FROM colaboradores WHERE matricula=? AND status<>'Desativado'",[user.matricula]))return fail(res,403,'Conta desativada ou sem cadastro.');
     const old=cookie(req);if(old)sessions.delete(old);
     const id=token(), duration=remember?7*86400000:8*3600000;
     sessions.set(id,{username:user.username,profile:user.profile,expires:Date.now()+duration});
     res.cookie('hd_session',id,{httpOnly:true,sameSite:'strict',path:'/',...(remember?{maxAge:duration}:{})});
-    res.json({success:true,profile:user.profile});
+    res.json({success:true,profile:user.profile,username:user.username});
   }));
   app.post('/api/recuperar-senha',safe(async(req,res)=>{
-    const username=txt(req.body.username,150);
+    const username=txt(req.body.username,150).toLowerCase();
     if(!username)return fail(res,400,'Informe o e-mail.');
     const user=await get('SELECT username FROM usuarios WHERE username=?',[username]);
     if(user){
@@ -63,7 +64,7 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
     res.json({message:'Se a conta existir, o código estará na caixa de e-mails local.'});
   }));
   app.post('/api/alterar-senha',safe(async(req,res)=>{
-    const username=txt(req.body.username,150),code=txt(req.body.code,10),password=req.body.newPassword;
+    const username=txt(req.body.username,150).toLowerCase(),code=txt(req.body.code,10),password=req.body.newPassword;
     const reset=resets.get(username);
     if(!reset||Date.now()-reset.created>600000||reset.attempts>=5)return fail(res,400,'Código inválido ou expirado. Solicite outro.');
     reset.attempts++;
@@ -80,15 +81,17 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
     res.set('Cache-Control','no-store');
     res.json(await all("SELECT destino,assunto,mensagem,criado_em FROM emails_local ORDER BY id DESC LIMIT 100"));
   }));
-  app.use('/api',(req,res,next)=>{
+  app.use('/api',safe(async(req,res,next)=>{
     const id=cookie(req),u=sessions.get(id);
     if(!u||u.expires<Date.now()){if(id)sessions.delete(id);return fail(res,401,'Entre novamente.');}
+    if(u.profile==='fun'&&!await get("SELECT c.id FROM colaboradores c JOIN usuarios a ON a.matricula=c.matricula WHERE a.username=? AND c.status<>'Desativado'",[u.username])){sessions.delete(id);return fail(res,403,'Conta desativada.');}
     req.user=u;res.set('Cache-Control','no-store');
     const p=req.path,method=req.method;
     if(p==='/session'||p==='/logout')return next();
     if(p.startsWith('/funcionario/')&&u.profile!=='fun')return fail(res,403,'Acesso restrito.');
     if(p.startsWith('/admin/')&&u.profile!=='adm')return fail(res,403,'Acesso restrito.');
     if(p.startsWith('/colaboradores')&&!['adm','amb'].includes(u.profile))return fail(res,403,'Acesso restrito.');
+    if(p.startsWith('/colaboradores')&&['POST','DELETE'].includes(method)&&u.profile!=='adm')return fail(res,403,'Cadastro exclusivo do administrador.');
     if(p.startsWith('/ambulatorio/')&&u.profile!=='amb'){
       const sharedRead=method==='GET'&&(
         (u.profile==='adm'&&['/ambulatorio/dashboard','/ambulatorio/alertas','/ambulatorio/publicacoes'].includes(p))||
@@ -96,7 +99,7 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
       if(!sharedRead)return fail(res,403,'Acesso restrito.');
     }
     next();
-  });
+  }));
   app.get('/api/session',(req,res)=>res.json({username:req.user.username,profile:req.user.profile}));
   app.post('/api/logout',(req,res)=>{sessions.delete(cookie(req));res.clearCookie('hd_session',{path:'/'});res.json({success:true});});
   app.put('/api/ambulatorio/publicacoes/:id',safe(async(req,res)=>{
@@ -143,7 +146,7 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
   app.get('/api/admin/relatorios/:id.xlsx',safe(async(req,res)=>{
     const r=await get('SELECT * FROM relatorios_hd WHERE id=?',[req.params.id]);if(!r)return fail(res,404,'Relatório não encontrado.');report(res,r);
   }));
-  const employeeList=safe(async(req,res)=>res.json(await all("SELECT u.username,c.nome FROM usuarios u LEFT JOIN colaboradores c ON c.matricula=u.matricula WHERE u.profile='fun' ORDER BY u.username")));
+  const employeeList=safe(async(req,res)=>res.json(await all("SELECT u.username,c.nome FROM usuarios u LEFT JOIN colaboradores c ON c.matricula=u.matricula WHERE u.profile='fun' AND c.status<>'Desativado' ORDER BY u.username")));
   app.get('/api/ambulatorio/destinatarios',employeeList);
   app.get('/api/admin/destinatarios',employeeList);
   app.post('/api/ambulatorio/feedbacks',safe(async(req,res)=>{

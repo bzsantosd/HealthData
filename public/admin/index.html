@@ -31,6 +31,7 @@
         <button class="nav-item" data-tab="tab-indicadores" title="Indicadores e Metas">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
         </button>
+        <button class="nav-item" data-tab="tab-cadastros" title="Cadastros" aria-label="Cadastros"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg></button>
         <button class="nav-item" data-tab="tab-configuracoes" title="Configurações">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -281,6 +282,31 @@
 
 
       <!-- ABA 5: CONFIGURAÇÕES -->
+      <section id="tab-cadastros" class="tab-content">
+        <h1>Cadastros</h1>
+        <p class="subtitle">Cadastre funcionários e médicos e crie o acesso ao sistema.</p>
+        <div class="hd-card">
+          <h3>Funcionário</h3>
+          <p>Informe os dados do colaborador, e-mail e senha inicial.</p>
+          <button type="button" class="btn-primary-orange" id="btnCadastroFuncionario">+ Novo funcionário</button>
+        </div>
+        <div class="hd-card">
+          <h3>Médico — Ambulatório</h3>
+          <form id="adminMedicoForm" class="form-grid">
+            <div class="form-group"><label for="cadMedNome">Nome</label><input id="cadMedNome" name="nome" required></div>
+            <div class="form-group"><label for="cadMedEspecialidade">Especialidade</label><input id="cadMedEspecialidade" name="especialidade" required></div>
+            <div class="form-group"><label for="cadMedCrm">CRM</label><input id="cadMedCrm" name="crm" required></div>
+            <div class="form-group"><label for="cadMedTelefone">Telefone</label><input id="cadMedTelefone" name="telefone"></div>
+            <div class="form-group"><label for="cadMedEmail">E-mail</label><input id="cadMedEmail" name="email" type="email" maxlength="150" required></div>
+            <div class="form-group"><label for="cadMedSenha">Senha inicial</label><input id="cadMedSenha" name="password" type="password" minlength="4" maxlength="256" autocomplete="new-password" required></div>
+            <div class="form-group"><label for="cadMedStatus">Disponibilidade</label><select id="cadMedStatus" name="status"><option>Disponível</option><option>Ocupado</option><option>Indisponível</option></select></div>
+            <div class="form-group"><button type="submit" class="btn-primary-orange">Cadastrar médico</button></div>
+          </form>
+          <p id="cadMedMensagem" role="status"></p>
+          <h3>Médicos cadastrados</h3>
+          <div id="adminMedicosList"></div>
+        </div>
+      </section>
       <section id="tab-configuracoes" class="tab-content">
         <div class="page-header center-header">
           <div>
@@ -391,6 +417,8 @@
         <div class="form-grid">
           <div class="form-group"><label>Nome Completo</label><input type="text" id="nome" required></div>
           <div class="form-group"><label>Matrícula</label><input type="text" id="matricula" required></div>
+          <div class="form-group"><label for="colabEmail">E-mail</label><input type="email" id="colabEmail" maxlength="150" required></div>
+          <div class="form-group" id="colabPasswordGroup"><label for="colabPassword">Senha inicial</label><input type="password" id="colabPassword" minlength="4" maxlength="256" autocomplete="new-password" required></div>
           <div class="form-group"><label>Cargo</label><input type="text" id="cargo" required></div>
           <div class="form-group"><label>Setor</label><input type="text" id="setor" required></div>
           <div class="form-group"><label>Turno</label><select id="turno" required><option value="" disabled selected>Selecione</option><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option></select></div>

@@ -24,7 +24,7 @@ Na prática, a plataforma atua em duas frentes principais:
 - Caixa de e-mails local em SQLite: simulação de envio e recuperação de senha, sem SMTP externo.
 
 ### Fluxos
-- Administrador: recebe relatórios operacionais e feedbacks encaminhados, envia mensagens e aprova pontos.
+- Administrador: cadastra funcionários e médicos com e-mail e senha inicial, recebe relatórios operacionais e feedbacks encaminhados, envia mensagens e aprova pontos.
 - Ambulatório: edita publicações, recebe documentos, exporta e envia relatórios, encaminha feedbacks, solicita pontos por participação em cuidados preventivos.
 - Funcionário: consulta perfil, anexos, mensagens, relatório individual e pontos individuais.
 - Recompensas: Júnior I–III, Pleno I–III e Sênior I–III; cada subnível corresponde a 100 pontos acumulados, teto 900. Aprovação única por solicitação.
@@ -44,7 +44,7 @@ npm install
 npm start
 ```
 
-Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco padrão `healthdata.local.db` é criado automaticamente por `migracao.js`, que aplica a estrutura, os dados demonstrativos e as migrações em transação. A versão 3 padroniza turnos e status sem recriar registros existentes. Os antigos `database.db` e `banco.db` não são necessários. O cadastro legado de teste sem senha permanece em `usuarios_legado`, sem acesso ao sistema. Para migrar uma cópia local antiga, configure `HEALTHDATA_DB` com seu caminho antes de iniciar. Não é necessário copiar `node_modules`: `npm install` instala as dependências.
+Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco padrão `healthdata.local.db` é criado automaticamente por `migracao.js`, que aplica a estrutura, os dados demonstrativos e as migrações em transação. A versão 3 padroniza turnos e status; a versão 4 adiciona e-mails e contas individuais sem sobrescrever as senhas existentes. Os antigos `database.db` e `banco.db` não são necessários. O cadastro legado de teste sem senha permanece em `usuarios_legado`, sem acesso ao sistema. Para migrar uma cópia local antiga, configure `HEALTHDATA_DB` com seu caminho antes de iniciar. Não é necessário copiar `node_modules`: `npm install` instala as dependências.
 
 | Perfil | E-mail inicial | Senha inicial |
 | --- | --- | --- |
@@ -52,9 +52,13 @@ Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor 
 | Ambulatório | amb@healthdata.com | 1234 |
 | Funcionário | func@healthdata.com | 1234 |
 
-As contas ausentes são criadas automaticamente; senhas já alteradas são preservadas. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
+As contas demonstrativas são criadas automaticamente; senhas já alteradas são preservadas. Os demais funcionários de demonstração usam `ana.lima@healthdata.com`, `felipe.alves@healthdata.com` e `lulu@healthdata.com`; médicos usam `sabrina@saude.com`, `andre@saude.com` e `roberto@saude.com` (perfil Ambulatório). A senha inicial dessas contas é `1234`. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
 
 Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de integração local é `npm run test:integracao`.
+
+## Cadastros
+
+No painel do administrador, abra **Cadastros** para registrar um funcionário ou médico. Informe e-mail único e senha inicial; a ficha e a conta são gravadas na mesma transação. Funcionários acessam o perfil Funcionário; médicos acessam Ambulatório. O ambulatório consulta e edita as fichas, mas não cria contas. E-mail e matrícula vinculados ao login permanecem fixos nesta versão para preservar o histórico; colaboradores podem ser desativados sem exclusão de dados. Contas de demonstração devem ser usadas somente localmente.
 
 ## Padronização de colaboradores
 

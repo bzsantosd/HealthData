@@ -58,10 +58,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response.ok && data.success) {
                 sessionStorage.setItem('userProfile', data.profile);
-                sessionStorage.setItem('username', username);
+                sessionStorage.setItem('username', data.username || username);
                 if (document.getElementById('rememberMe')?.checked) {
                     localStorage.setItem('userProfile', data.profile);
-                    localStorage.setItem('username', username);
+                    localStorage.setItem('username', data.username || username);
                 } else {
                     localStorage.removeItem('userProfile');
                     localStorage.removeItem('username');
