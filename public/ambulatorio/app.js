@@ -19,7 +19,8 @@ navItems.forEach(item => {
 
 document.getElementById('btnGoAlerts')?.addEventListener('click', () => switchTab('tab-exames'));
 
-document.querySelector('button[title="Sair"]')?.addEventListener('click', () => {
+document.querySelector('button[title="Sair"]')?.addEventListener('click', async () => {
+  await fetch('/api/logout', {method:'POST'}).catch(() => {});
   sessionStorage.clear();
   localStorage.removeItem('userProfile');
   localStorage.removeItem('username');
@@ -88,6 +89,7 @@ function escapeHtml(value) {
 }
 
 function closePublicacaoModal() {
+  delete publicacaoForm.dataset.editId;
   publicacaoModal?.classList.remove('active');
   publicacaoForm?.reset();
   if (publicacaoPreview) {
@@ -145,6 +147,7 @@ function renderizarPublicacoes(publicacoes) {
       <div class="card-footer-info publication-footer">
         <span>${escapeHtml(publicacao.informacao || 'Publicado pelo ambulatório')}</span>
         <span class="badge-outline-teal">${escapeHtml(publicacao.status)}</span>
+        <button type="button" class="btn-secondary" data-edit-publication="${escapeHtml(publicacao.id)}">Editar</button>
         <button class="btn-delete-publication" type="button" data-delete-publication="${escapeHtml(publicacao.id)}">Excluir</button>
       </div>
     `;
@@ -221,8 +224,9 @@ publicacaoForm?.addEventListener('submit', async (event) => {
   if (file && file.size > 5 * 1024 * 1024) return;
 
   try {
-    const response = await fetch('/api/ambulatorio/publicacoes', {
-      method: 'POST',
+    const editId = publicacaoForm.dataset.editId;
+    const response = await fetch(editId ? '/api/ambulatorio/publicacoes/' + encodeURIComponent(editId) : '/api/ambulatorio/publicacoes', {
+      method: editId ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });

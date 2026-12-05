@@ -14,9 +14,20 @@ Na prática, a plataforma atua em duas frentes principais:
 
 * Engajamento e autocuidado (Colaborador): Oferece uma interface acessível para que o trabalhador acompanhe seus próprios indicadores de saúde e participe de programas de incentivo ao bem-estar — estruturados de forma saudável e não competitiva para evitar pressão ou exposição indevida.
 
-### Funcionalidades e Tecnologias 
-* Definição do stack e das funcionalidades core.
-* Garante que o sistema seja robusto, padronizado e fácil de manter.
+### Stack
+- Node.js 22 LTS (22.13+), Express 5 e SQLite3: servidor HTTP, API REST e banco local.
+- HTML5, CSS3, JavaScript: interfaces dos três perfis, sem framework ou servidor frontend separado.
+- Node.js Crypto: hash scrypt, sessões e códigos de recuperação.
+- FileReader e SQLite BLOB: anexos e imagens.
+- JavaScript / Buffer: geração de planilhas XLSX (Office Open XML) sem dependência adicional.
+- Caixa de e-mails local em SQLite: simulação de envio e recuperação de senha, sem SMTP externo.
+
+### Fluxos
+- Administrador: recebe relatórios operacionais, envia mensagens e aprova pontos.
+- Ambulatório: edita publicações, recebe documentos, exporta e envia relatórios, solicita pontos por participação em cuidados preventivos.
+- Funcionário: consulta perfil, anexos, mensagens e pontos individuais.
+- Recompensas: Júnior I–III, Pleno I–III e Sênior I–III; cada subnível corresponde a 100 pontos acumulados, teto 900. Aprovação única por solicitação.
+- O sistema é um protótipo local: use exclusivamente dados fictícios. A caixa local não envia e-mails reais e as recompensas não representam vales efetivamente emitidos.
 
 ### Documentação 
 *  Registro técnico e funcional do projeto.
@@ -25,19 +36,21 @@ Na prática, a plataforma atua em duas frentes principais:
 
 ## Como executar
 
-1. Instale o [Node.js](https://nodejs.org/).
-2. Na pasta do projeto, instale as dependências uma vez:
+Instale Node.js 22 LTS (22.13 ou superior). Na raiz, execute:
 
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+npm start
+```
 
-3. Inicie o servidor:
+Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco SQLite e as migrações são inicializados automaticamente, sem apagar dados existentes. Para um banco novo de demonstração, configure HEALTHDATA_DB com o caminho de um arquivo SQLite novo antes de iniciar.
 
-   ```bash
-   npm start
-   ```
+| Perfil | E-mail inicial | Senha inicial |
+| --- | --- | --- |
+| Administrador | adm@healthdata.com | 1234 |
+| Ambulatório | amb@healthdata.com | 1234 |
+| Funcionário | func@healthdata.com | 1234 |
 
-4. Mantenha o terminal aberto e acesse <http://localhost:3000/login>.
+As contas ausentes são criadas automaticamente; senhas já alteradas são preservadas. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
 
-Abra o sistema pelo endereço acima para que a tela de login consiga se comunicar com a API. Não use o Live Server ou abra o arquivo HTML diretamente.
+O servidor escuta apenas na máquina local. Não publique o protótipo nem utilize dados clínicos reais; os bancos antigos e node_modules já versionados devem ser revisados antes de distribuição.

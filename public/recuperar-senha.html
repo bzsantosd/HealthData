@@ -81,6 +81,9 @@
                     </div>
                 </div>
 
+                <div class="input-group"><label for="resetCode">Código de recuperação</label><div class="input-control"><input id="resetCode" type="text" autocomplete="one-time-code" required></div></div>
+                <button type="button" class="btn-login" id="sendReset">ENVIAR CÓDIGO</button>
+                <p>Na demonstração, consulte a <a href="/caixa-email" target="_blank" rel="noopener">caixa de e-mails local</a>.</p>
                 <div id="recoveryError" class="error-message" role="alert"></div>
                 <button type="submit" class="btn-login">ALTERAR SENHA</button>
                 <div id="recoverySuccess" class="recovery-success" role="status">Senha alterada com sucesso. Você já pode entrar com a nova senha.</div>
@@ -102,6 +105,14 @@
             });
         });
 
+        document.getElementById('sendReset').addEventListener('click', async () => {
+            const username = document.getElementById('recoveryUsername').value.trim();
+            const status = document.getElementById('recoveryError');
+            try {
+                const response = await fetch('/api/recuperar-senha', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username})});
+                status.textContent = (await response.json()).message;
+            } catch { status.textContent = 'Não foi possível conectar ao servidor.'; }
+        });
         document.getElementById('recoveryForm').addEventListener('submit', async event => {
             event.preventDefault();
             const username = document.getElementById('recoveryUsername').value.trim();
@@ -121,7 +132,7 @@
                 const response = await fetch('/api/alterar-senha', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, newPassword })
+                    body: JSON.stringify({ username, newPassword, code: document.getElementById('resetCode').value.trim() })
                 });
                 const data = await response.json();
                 if (!response.ok || !data.success) {

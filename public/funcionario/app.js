@@ -101,7 +101,8 @@ document.getElementById('settingsThemeToggle')?.addEventListener('click', () => 
 const settingsProfileUsername = document.getElementById('settingsProfileUsername');
 if (settingsProfileUsername) settingsProfileUsername.textContent = sessionStorage.getItem('username') || 'func@healthdata.com';
 
-document.querySelector('button[title="Sair"]')?.addEventListener('click', () => {
+document.querySelector('button[title="Sair"]')?.addEventListener('click', async () => {
+  await fetch('/api/logout', {method:'POST'}).catch(() => {});
   sessionStorage.clear();
   localStorage.removeItem('userProfile');
   localStorage.removeItem('username');

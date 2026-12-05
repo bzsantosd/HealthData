@@ -5,7 +5,7 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = 3000;
-const dbPath = path.resolve(__dirname, 'database.db');
+const dbPath = process.env.HEALTHDATA_DB || path.resolve(__dirname, 'database.db');
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) console.error('Erro no SQLite:', err.message);
   else console.log(`Conectado ao SQLite em: ${dbPath}`);
@@ -25,17 +25,6 @@ function verificarSenha(password, salt, hash) {
 // Middleware para JSON e URL Encoded
 app.use(express.json({ limit: '8mb' }));
 app.use(express.urlencoded({ extended: true }));
-
-// HABILITAR CORS (Permite requisições do Live Preview)
-app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-    if (req.method === 'OPTIONS') {
-        return res.sendStatus(200);
-    }
-    next();
-});
 
 // ==========================================
 // ROTAS DE TELA (LOGIN E PAINÉIS)
@@ -84,29 +73,6 @@ db.serialize(() => {
     )
   `);
 
-  db.get('SELECT COUNT(*) AS total FROM usuarios', [], (err, row) => {
-    if (err) {
-      console.error('Erro ao verificar usuários:', err.message);
-      return;
-    }
-    if (Number(row?.total) > 0) return;
-
-    const usuarios = [
-      ['adm@healthdata.com', 'adm', '1234', null],
-      ['amb@healthdata.com', 'amb', '1234', null],
-      ['func@healthdata.com', 'fun', '1234', '12345']
-    ];
-    const insert = db.prepare(`
-      INSERT INTO usuarios (username, profile, password_salt, password_hash, matricula)
-      VALUES (?, ?, ?, ?, ?)
-    `);
-    usuarios.forEach(([username, profile, password, matricula]) => {
-      const { salt, hash } = criarHashSenha(password);
-      insert.run(username, profile, salt, hash, matricula);
-    });
-    insert.finalize();
-  });
-
   db.run(`
     CREATE TABLE IF NOT EXISTS colaboradores (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -123,29 +89,6 @@ db.serialize(() => {
       proximo_exame TEXT
     )
   `);
-
-  db.all('PRAGMA table_info(colaboradores)', [], (err, rows) => {
-    if (err) {
-      console.error('Erro ao verificar schema de colaboradores:', err.message);
-      return;
-    }
-
-    const existingColumns = new Set((rows || []).map((row) => row.name));
-    const extraColumns = [
-      { name: 'turno', definition: 'TEXT' },
-      { name: 'aso_status', definition: "TEXT DEFAULT 'Em dia'" },
-      { name: 'admissao', definition: 'TEXT' },
-      { name: 'favorito', definition: 'INTEGER DEFAULT 0' },
-      { name: 'alergias', definition: 'TEXT DEFAULT \'\'' },
-      { name: 'comorbidades', definition: 'TEXT DEFAULT \'\'' }
-    ];
-
-    extraColumns.forEach(({ name, definition }) => {
-      if (!existingColumns.has(name)) {
-        db.run(`ALTER TABLE colaboradores ADD COLUMN ${name}${definition}`);
-      }
-    });
-  });
 
   db.run(`
     CREATE TABLE IF NOT EXISTS exames (
@@ -268,34 +211,8 @@ db.serialize(() => {
 // ==========================================
 // ROTAS DA API: AUTENTICAÇÃO / LOGIN
 // ==========================================
-app.post('/api/login', (req, res) => {
-  const { username, password, profile } = req.body || {};
-  if (typeof username !== 'string' || typeof password !== 'string' || typeof profile !== 'string') {
-    return res.status(400).json({ success: false, message: 'Informe usuário, senha e perfil.' });
-  }
-
-  db.get('SELECT username, profile, password_salt, password_hash FROM usuarios WHERE username = ? AND profile = ?', [username.trim(), profile], (err, user) => {
-    if (err) return res.status(500).json({ success: false, message: 'Erro ao validar o acesso.' });
-    if (!user || !verificarSenha(password, user.password_salt, user.password_hash)) {
-      return res.status(401).json({ success: false, message: 'E-mail, senha ou perfil incorretos!' });
-    }
-    return res.json({ success: true, message: 'Autenticação realizada com sucesso!', profile: user.profile });
-  });
-});
-
-app.post('/api/alterar-senha', (req, res) => {
-  const { username, newPassword } = req.body || {};
-  if (typeof username !== 'string' || typeof newPassword !== 'string' || newPassword.length < 4) {
-    return res.status(400).json({ success: false, message: 'Informe o usuário e uma senha com pelo menos 4 caracteres.' });
-  }
-
-  const { salt, hash } = criarHashSenha(newPassword);
-  db.run('UPDATE usuarios SET password_salt = ?, password_hash = ? WHERE username = ?', [salt, hash, username.trim()], function (err) {
-    if (err) return res.status(500).json({ success: false, message: 'Erro ao salvar a nova senha.' });
-    if (this.changes === 0) return res.status(404).json({ success: false, message: 'Usuário não encontrado.' });
-    return res.json({ success: true, message: 'Senha alterada com sucesso.' });
-  });
-});
+const fluxos = require('./fluxos');
+const iniciar = fluxos(app, db, criarHashSenha, verificarSenha);
 
 // ==========================================
 // ROTAS DA API: AMBULATÓRIO
@@ -340,7 +257,7 @@ app.get('/api/ambulatorio/alertas', (req, res) => {
 });
 
 app.get('/api/funcionario/dashboard', (req, res) => {
-  const username = String(req.query.username || '').trim();
+  const username = req.user.username;
   if (!username) return res.status(400).json({ error: 'Usuário não informado.' });
   db.get(`
     SELECT c.nome, c.proximo_exame, c.aso_status, c.alergias, c.comorbidades,
@@ -553,7 +470,7 @@ function montarPerfil(row) {
 }
 
 app.get('/api/funcionario/perfil', (req, res) => {
-  const username = String(req.query.username || '').trim();
+  const username = req.user.username;
   if (!username) return res.status(400).json({ error: 'Usuário não informado.' });
   db.get(`
     SELECT c.* FROM colaboradores c
@@ -567,7 +484,7 @@ app.get('/api/funcionario/perfil', (req, res) => {
 });
 
 app.put('/api/funcionario/perfil', (req, res) => {
-  const username = String(req.query.username || '').trim();
+  const username = req.user.username;
   if (!username) return res.status(400).json({ error: 'Usuário não informado.' });
   const alergias = String(req.body?.alergias || '').split('\n').map(item => item.trim()).filter(Boolean).join('\n');
   const comorbidades = String(req.body?.comorbidades || '').split('\n').map(item => item.trim()).filter(Boolean).join('\n');
@@ -590,7 +507,7 @@ app.put('/api/funcionario/perfil', (req, res) => {
 });
 
 app.get('/api/funcionario/alertas', (req, res) => {
-  const username = String(req.query.username || '').trim();
+  const username = req.user.username;
   if (!username) return res.status(400).json({ error: 'Usuário não informado.' });
   db.get(`
     SELECT c.nome FROM colaboradores c
@@ -674,10 +591,7 @@ app.delete('/api/ambulatorio/publicacoes/:id', (req, res) => {
 });
 
 // Inicialização do Servidor
-app.listen(PORT, () => {
-  console.log(`Servidor rodando em http://localhost:${PORT}`);
-  console.log(`- Login: http://localhost:${PORT}/login`);
-  console.log(`- Admin: http://localhost:${PORT}/admin`);
-  console.log(`- Ambulatório: http://localhost:${PORT}/ambulatorio`);
-  console.log(`- Funcionário: http://localhost:${PORT}/funcionario`);
-});
+iniciar().then(() => app.listen(PORT, '127.0.0.1', () => {
+  console.log(`HealthData: http://localhost:${PORT}/login`);
+  console.log(`Caixa de e-mails de demonstração: http://localhost:${PORT}/caixa-email`);
+})).catch(error => { console.error('Falha ao inicializar:', error.message); process.exit(1); });
