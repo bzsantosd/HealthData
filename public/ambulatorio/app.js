@@ -211,7 +211,7 @@ async function carregarIndicadores() {
 publicacaoForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const file = publicacaoImagem?.files?.[0];
-  const imagem = publicacaoPreview?.src || '';
+  const imagem = publicacaoPreview?.getAttribute('src') || '';
   const payload = {
     titulo: document.getElementById('publicacaoTitulo').value,
     categoria: document.getElementById('publicacaoCategoria').value,

@@ -4,8 +4,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const app = express();
-const PORT = 3000;
-const dbPath = process.env.HEALTHDATA_DB || path.resolve(__dirname, 'database.db');
+const PORT = Number(process.env.PORT || 3000);
+const dbPath = process.env.HEALTHDATA_DB || path.resolve(__dirname, 'healthdata.local.db');
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) console.error('Erro no SQLite:', err.message);
   else console.log(`Conectado ao SQLite em: ${dbPath}`);

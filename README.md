@@ -17,15 +17,16 @@ Na prática, a plataforma atua em duas frentes principais:
 ### Stack
 - Node.js 22 LTS (22.13+), Express 5 e SQLite3: servidor HTTP, API REST e banco local.
 - HTML5, CSS3, JavaScript: interfaces dos três perfis, sem framework ou servidor frontend separado.
+- Dependências instaladas legadas: body-parser e cors (não chamadas diretamente pelo servidor atual).
 - Node.js Crypto: hash scrypt, sessões e códigos de recuperação.
 - FileReader e SQLite BLOB: anexos e imagens.
 - JavaScript / Buffer: geração de planilhas XLSX (Office Open XML) sem dependência adicional.
 - Caixa de e-mails local em SQLite: simulação de envio e recuperação de senha, sem SMTP externo.
 
 ### Fluxos
-- Administrador: recebe relatórios operacionais, envia mensagens e aprova pontos.
-- Ambulatório: edita publicações, recebe documentos, exporta e envia relatórios, solicita pontos por participação em cuidados preventivos.
-- Funcionário: consulta perfil, anexos, mensagens e pontos individuais.
+- Administrador: recebe relatórios operacionais e feedbacks encaminhados, envia mensagens e aprova pontos.
+- Ambulatório: edita publicações, recebe documentos, exporta e envia relatórios, encaminha feedbacks, solicita pontos por participação em cuidados preventivos.
+- Funcionário: consulta perfil, anexos, mensagens, relatório individual e pontos individuais.
 - Recompensas: Júnior I–III, Pleno I–III e Sênior I–III; cada subnível corresponde a 100 pontos acumulados, teto 900. Aprovação única por solicitação.
 - O sistema é um protótipo local: use exclusivamente dados fictícios. A caixa local não envia e-mails reais e as recompensas não representam vales efetivamente emitidos.
 
@@ -43,7 +44,7 @@ npm install
 npm start
 ```
 
-Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco SQLite e as migrações são inicializados automaticamente, sem apagar dados existentes. Para um banco novo de demonstração, configure HEALTHDATA_DB com o caminho de um arquivo SQLite novo antes de iniciar.
+Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor disponibiliza o frontend e a API. O banco padrão `healthdata.local.db` é criado automaticamente e ignorado pelo Git. As migrações preservam os registros existentes no banco ativo. Para reutilizar um banco antigo, configure `HEALTHDATA_DB` com seu caminho antes de iniciar; os arquivos antigos não são modificados por padrão.
 
 | Perfil | E-mail inicial | Senha inicial |
 | --- | --- | --- |
@@ -52,5 +53,7 @@ Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor 
 | Funcionário | func@healthdata.com | 1234 |
 
 As contas ausentes são criadas automaticamente; senhas já alteradas são preservadas. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
+
+Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de integração local é `npm run test:integracao`.
 
 O servidor escuta apenas na máquina local. Não publique o protótipo nem utilize dados clínicos reais; os bancos antigos e node_modules já versionados devem ser revisados antes de distribuição.

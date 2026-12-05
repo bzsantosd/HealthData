@@ -52,12 +52,15 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
     await run('CREATE TABLE IF NOT EXISTS relatorios_hd (id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, total_exames INTEGER, total_colaboradores INTEGER, criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
     await run('CREATE TABLE IF NOT EXISTS emails_local (id INTEGER PRIMARY KEY, destino TEXT NOT NULL, assunto TEXT NOT NULL, mensagem TEXT NOT NULL, criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
     await run('CREATE TABLE IF NOT EXISTS pontos_hd (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL, motivo TEXT NOT NULL, pontos INTEGER NOT NULL CHECK(pontos BETWEEN 1 AND 900), status TEXT DEFAULT \'Pendente\', criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
+    await run('CREATE TABLE IF NOT EXISTS feedbacks_hd (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL, assunto TEXT NOT NULL, mensagem TEXT NOT NULL, status TEXT DEFAULT \'Pendente\', criado_em TEXT DEFAULT CURRENT_TIMESTAMP)');
     await run('INSERT OR IGNORE INTO hd_migracoes(versao) VALUES(1)');
+    await run('INSERT OR IGNORE INTO hd_migracoes(versao) VALUES(2)');
     for(const [username,profile,matricula] of [['adm@healthdata.com','adm',null],['amb@healthdata.com','amb',null],['func@healthdata.com','fun','12345']]){
       const {salt,hash}=hashPassword('1234');
       await run('INSERT INTO usuarios(username,profile,password_salt,password_hash,matricula) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM usuarios WHERE username=?)',[username,profile,salt,hash,matricula,username]);
       await run('UPDATE usuarios SET profile=?, matricula=COALESCE(matricula,?),password_salt=?,password_hash=? WHERE username=? AND (password_hash IS NULL OR password_salt IS NULL)',[profile,matricula,salt,hash,username]);
     }
+    await run("UPDATE usuarios SET profile='fun',matricula='12345' WHERE username='func@healthdata.com' AND (matricula IS NULL OR matricula='')");
     await run("INSERT INTO colaboradores(nome,matricula,cargo,setor) SELECT 'Colaborador Demo','12345','Operador','Produção' WHERE NOT EXISTS(SELECT 1 FROM colaboradores WHERE matricula='12345')");
   }
   app.post('/api/login',safe(async(req,res)=>{
@@ -169,10 +172,28 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
   const employeeList=safe(async(req,res)=>res.json(await all("SELECT u.username,c.nome FROM usuarios u LEFT JOIN colaboradores c ON c.matricula=u.matricula WHERE u.profile='fun' ORDER BY u.username")));
   app.get('/api/ambulatorio/destinatarios',employeeList);
   app.get('/api/admin/destinatarios',employeeList);
+  app.post('/api/ambulatorio/feedbacks',safe(async(req,res)=>{
+    const {usuario,assunto,mensagem}=req.body;
+    if(!await get("SELECT username FROM usuarios WHERE username=? AND profile='fun'",[usuario])||!['Confirmação de consulta','Feedback de atendimento','Relatório disponível'].includes(assunto)||!txt(mensagem,2000))return fail(res,400,'Informe funcionário, assunto e mensagem.');
+    await run('INSERT INTO feedbacks_hd(usuario,assunto,mensagem) VALUES(?,?,?)',[usuario,assunto,txt(mensagem,2000)]);res.status(201).json({success:true});
+  }));
+  app.get('/api/admin/feedbacks',safe(async(req,res)=>res.json(await all('SELECT * FROM feedbacks_hd ORDER BY id DESC'))));
+  app.post('/api/admin/feedbacks/:id/enviar',safe(async(req,res)=>{
+    const r=await run("UPDATE feedbacks_hd SET status='Enviado' WHERE id=? AND status='Pendente'",[req.params.id]);
+    if(!r.changes)return fail(res,409,'Feedback já processado ou inexistente.');
+    const m=await get('SELECT * FROM feedbacks_hd WHERE id=?',[req.params.id]);
+    try{await mail(m.usuario,m.assunto,m.mensagem+(m.assunto==='Relatório disponível'?'\nConsulte o relatório individual na área de alertas do HealthData.':''));}
+    catch(e){await run("UPDATE feedbacks_hd SET status='Pendente' WHERE id=?",[req.params.id]);throw e;}
+    res.json({success:true});
+  }));
+  app.get('/api/funcionario/relatorio.xlsx',safe(async(req,res)=>{
+    const rows=await all('SELECT e.tipo,e.data,e.resultado FROM exames e JOIN colaboradores c ON c.nome=e.colaborador JOIN usuarios u ON u.matricula=c.matricula WHERE u.username=? ORDER BY e.data DESC',[req.user.username]);
+    res.attachment('meus-exames.xlsx');res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(xlsx([['Tipo','Data','Resultado'],...rows.map(r=>[r.tipo,r.data,r.resultado])]));
+  }));
   app.post('/api/admin/email',safe(async(req,res)=>{
     const {destino,assunto,mensagem}=req.body;
     if(!await get("SELECT username FROM usuarios WHERE username=? AND profile='fun'",[destino])||!txt(assunto,120)||!txt(mensagem,2000))return fail(res,400,'Informe funcionário, assunto e mensagem.');
-    await mail(destino,txt(assunto,120),txt(mensagem,2000));res.json({success:true});
+    await mail(destino,txt(assunto,120),txt(mensagem,2000)+(assunto==='Relatório disponível'?'\nConsulte o relatório individual na área de alertas do HealthData.':''));res.json({success:true});
   }));
   app.get('/api/funcionario/mensagens',safe(async(req,res)=>res.json(await all("SELECT assunto,mensagem,criado_em FROM emails_local WHERE destino=? AND assunto!='Código de recuperação' ORDER BY id DESC",[req.user.username]))));
   app.post('/api/ambulatorio/pontos',safe(async(req,res)=>{
