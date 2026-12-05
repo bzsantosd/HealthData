@@ -209,3 +209,6 @@ th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform
 
 .mt-20 { margin-top: 20px; }
 .mt-24 { margin-top: 24px; }
+.cadastro-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.modal-card { max-height:90vh; overflow-y:auto; }
+.form-group[hidden] { display:none; }

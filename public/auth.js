@@ -1,17 +1,16 @@
 (() => {
-  const requiredProfile = document.body.dataset.requiredProfile;
-  if (!requiredProfile) return;
-
-  if (!sessionStorage.getItem('userProfile')) {
-    const savedProfile = localStorage.getItem('userProfile');
-    const savedUsername = localStorage.getItem('username');
-    if (savedProfile && savedUsername) {
-      sessionStorage.setItem('userProfile', savedProfile);
-      sessionStorage.setItem('username', savedUsername);
-    }
-  }
-
-  if (sessionStorage.getItem('userProfile') !== requiredProfile) {
+  const role = document.body.dataset.requiredProfile;
+  if (!role) return;
+  const request = new XMLHttpRequest();
+  try {
+    request.open('GET', '/api/session', false);
+    request.send();
+    const user = JSON.parse(request.responseText);
+    if (request.status !== 200 || user.profile !== role) throw new Error('Sessão inválida');
+    sessionStorage.setItem('userProfile', user.profile);
+    sessionStorage.setItem('username', user.username);
+  } catch {
+    sessionStorage.clear();
     window.location.replace('/login');
   }
 })();

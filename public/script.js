@@ -1,7 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const localHosts = ['localhost', '127.0.0.1', '::1', '[::1]'];
-    const isLocalPage = window.location.protocol === 'file:' || localHosts.includes(window.location.hostname);
-    const apiBaseUrl = isLocalPage ? 'http://localhost:3000' : window.location.origin;
+    const apiBaseUrl = window.location.origin;
     const loginForm = document.getElementById('loginForm');
     const profileInput = document.getElementById('profile');
     const accessTitle = document.getElementById('accessTitle');
@@ -53,17 +51,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ username, password, profile })
+                body: JSON.stringify({ username, password, profile, remember: !!document.getElementById('rememberMe')?.checked })
             });
 
             const data = await response.json();
 
             if (response.ok && data.success) {
                 sessionStorage.setItem('userProfile', data.profile);
-                sessionStorage.setItem('username', username);
+                sessionStorage.setItem('username', data.username || username);
                 if (document.getElementById('rememberMe')?.checked) {
                     localStorage.setItem('userProfile', data.profile);
-                    localStorage.setItem('username', username);
+                    localStorage.setItem('username', data.username || username);
                 } else {
                     localStorage.removeItem('userProfile');
                     localStorage.removeItem('username');

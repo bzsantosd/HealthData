@@ -101,7 +101,8 @@ document.getElementById('settingsThemeToggle')?.addEventListener('click', () => 
 const settingsProfileUsername = document.getElementById('settingsProfileUsername');
 if (settingsProfileUsername) settingsProfileUsername.textContent = sessionStorage.getItem('username') || 'func@healthdata.com';
 
-document.querySelector('button[title="Sair"]')?.addEventListener('click', () => {
+document.querySelector('button[title="Sair"]')?.addEventListener('click', async () => {
+  await fetch('/api/logout', {method:'POST'}).catch(() => {});
   sessionStorage.clear();
   localStorage.removeItem('userProfile');
   localStorage.removeItem('username');
@@ -129,11 +130,17 @@ async function carregarPerfil() {
     setText('perfilNome', data.nome);
     setText('perfilResumo', `${data.cargo} · ${data.setor}`);
     setText('perfilStatus', `${data.turno} — ${data.status}`);
+    const badge = document.getElementById('perfilStatus');
+    if (badge) {
+      badge.classList.toggle('badge-status-green', data.status === 'Ativo');
+      badge.style.color = data.status === 'Pendente' ? '#d97706' : data.status === 'Desativado' ? '#dc2626' : '';
+    }
     setText('perfilNomeCompleto', data.nome);
     setText('perfilNascimento', data.dataNascimento);
     setText('perfilIdade', data.idade ? `${data.idade} anos` : '-');
     setText('perfilSangue', data.tipoSanguineo);
     setText('perfilMatricula', data.matricula);
+    setText('perfilEmail', data.email);
     setText('perfilAdmissao', data.admissao);
     setText('perfilCargo', data.cargo);
     setText('perfilSetor', data.setor);

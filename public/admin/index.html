@@ -18,10 +18,10 @@
         </svg>
       </div>
       <nav class="sidebar-nav">
-        <button class="nav-item" data-tab="tab-dashboard" title="Painel Principal">
+        <button class="nav-item active" data-tab="tab-dashboard" title="Painel Principal">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         </button>
-        <button class="nav-item active" data-tab="tab-colaboradores" title="Colaboradores">
+        <button class="nav-item" data-tab="tab-colaboradores" title="Colaboradores">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
         </button>
         <button class="nav-item" data-tab="tab-alertas" title="Alertas">
@@ -31,6 +31,7 @@
         <button class="nav-item" data-tab="tab-indicadores" title="Indicadores e Metas">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
         </button>
+        <button class="nav-item" data-tab="tab-cadastros" title="Cadastros" aria-label="Cadastros"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg></button>
         <button class="nav-item" data-tab="tab-configuracoes" title="Configurações">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -67,7 +68,7 @@
     <main class="main-container">
 
       <!-- ABA 1: PAINEL DE SAÚDE OCUPACIONAL (DASHBOARD) -->
-      <section id="tab-dashboard" class="tab-content">
+      <section id="tab-dashboard" class="tab-content active">
         <div class="stats-grid">
           <div class="stat-card">
             <span class="stat-title">Colaboradores ativos</span>
@@ -101,19 +102,19 @@
 
 
       <!-- ABA 2: COLABORADORES (LISTAGEM PRINCIPAL) -->
-      <section id="tab-colaboradores" class="tab-content active">
+      <section id="tab-colaboradores" class="tab-content">
         <div class="page-header">
           <div>
             <h1>Colaboradores</h1>
             <p class="subtitle">Gestão de fichas, exames e conformidade NR-7 · <span id="totalCount">0</span> cadastrados</p>
           </div>
-          <button class="btn-primary-orange" id="btnOpenModal">+ Novo Colaborador</button>
+          <div class="cadastro-actions"><button class="btn-primary-orange" id="btnOpenModal">+ Novo funcionário</button><button type="button" class="btn-primary-orange" id="btnOpenMedicoAdmin">+ Novo médico</button></div>
         </div>
 
         <div class="filter-bar">
           <div class="search-box">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="text" id="searchInput" placeholder="Nome ou matrícula...">
+            <input type="text" id="searchInput" placeholder="Nome, matrícula, CRM ou e-mail...">
           </div>
           <select id="filterSetor" class="select-filter">
             <option value="">Todos os Setores</option>
@@ -125,11 +126,15 @@
             <option value="Logística">Logística</option>
             <option value="Ambulatório">Ambulatório</option>
           </select>
-          <select id="filterStatus" class="select-filter">
+          <select id="filterPerfil" class="select-filter" aria-label="Perfil"><option value="">Todos os perfis</option><option value="fun">Funcionário</option><option value="amb">Médico</option></select>
+          <select id="filterStatus" class="select-filter" aria-label="Status">
             <option value="">Todos os Status</option>
             <option value="Ativo">Ativo</option>
-            <option value="Afastado">Afastado</option>
+            <option value="Desativado">Desativado</option>
             <option value="Pendente">Pendente</option>
+            <option value="Disponível">Disponível (médico)</option>
+            <option value="Ocupado">Ocupado (médico)</option>
+            <option value="Indisponível">Indisponível (médico)</option>
           </select>
           <div class="alert-pill-btn">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -142,7 +147,7 @@
             <thead>
               <tr>
                 <th width="40">★</th>
-                <th>Colaborador</th>
+                <th>Colaborador / Perfil</th>
                 <th>Setor / Turno</th>
                 <th>Status</th>
                 <th>ASO</th>
@@ -281,6 +286,20 @@
 
 
       <!-- ABA 5: CONFIGURAÇÕES -->
+      <section id="tab-cadastros" class="tab-content">
+        <h1>Cadastros</h1>
+        <p class="subtitle">Cadastre funcionários e médicos e crie o acesso ao sistema.</p>
+        <div class="hd-card">
+          <h3>Funcionário</h3>
+          <p>Informe os dados do colaborador, e-mail e senha inicial.</p>
+          <button type="button" class="btn-primary-orange" id="btnCadastroFuncionario">+ Novo funcionário</button>
+        </div>
+        <div class="hd-card">
+          <h3>Médico — Ambulatório</h3>
+          <p>Informe os dados do médico, e-mail e senha inicial.</p>
+          <button type="button" class="btn-primary-orange" id="btnCadastroMedico">+ Novo médico</button>
+        </div>
+      </section>
       <section id="tab-configuracoes" class="tab-content">
         <div class="page-header center-header">
           <div>
@@ -391,12 +410,14 @@
         <div class="form-grid">
           <div class="form-group"><label>Nome Completo</label><input type="text" id="nome" required></div>
           <div class="form-group"><label>Matrícula</label><input type="text" id="matricula" required></div>
+          <div class="form-group"><label for="colabEmail">E-mail</label><input type="email" id="colabEmail" maxlength="150" required></div>
+          <div class="form-group" id="colabPasswordGroup"><label for="colabPassword">Senha inicial</label><input type="password" id="colabPassword" minlength="4" maxlength="256" autocomplete="new-password" required></div>
           <div class="form-group"><label>Cargo</label><input type="text" id="cargo" required></div>
           <div class="form-group"><label>Setor</label><input type="text" id="setor" required></div>
-          <div class="form-group"><label>Turno</label><input type="text" id="turno" required></div>
+          <div class="form-group"><label>Turno</label><select id="turno" required><option value="" disabled selected>Selecione</option><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option></select></div>
           <div class="form-group">
             <label>Status do Colaborador</label>
-            <select id="status"><option value="Ativo">Ativo</option><option value="Afastado">Afastado</option><option value="Pendente">Pendente</option></select>
+            <select id="status"><option value="Ativo">Ativo</option><option value="Desativado">Desativado</option><option value="Pendente">Pendente</option></select>
           </div>
           <div class="form-group">
             <label>Situação do ASO</label>
@@ -412,7 +433,32 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="adminMedicoModal" role="dialog" aria-modal="true" aria-labelledby="adminMedicoTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="adminMedicoTitle">Cadastrar Médico</h3>
+        <button type="button" class="btn-close-modal" id="btnCloseMedicoAdmin" aria-label="Fechar">&times;</button>
+      </div>
+          <form id="adminMedicoForm">
+            <input type="hidden" id="cadMedId">
+            <div class="form-grid">
+            <div class="form-group"><label for="cadMedNome">Nome</label><input id="cadMedNome" name="nome" required></div>
+            <div class="form-group"><label for="cadMedEspecialidade">Especialidade</label><input id="cadMedEspecialidade" name="especialidade" required></div>
+            <div class="form-group"><label for="cadMedCrm">CRM</label><input id="cadMedCrm" name="crm" required></div>
+            <div class="form-group"><label for="cadMedTelefone">Telefone</label><input id="cadMedTelefone" name="telefone"></div>
+            <div class="form-group"><label for="cadMedEmail">E-mail</label><input id="cadMedEmail" name="email" type="email" maxlength="150" required></div>
+            <div class="form-group" id="cadMedSenhaGroup"><label for="cadMedSenha">Senha inicial</label><input id="cadMedSenha" name="password" type="password" minlength="4" maxlength="256" autocomplete="new-password" required></div>
+            <div class="form-group"><label for="cadMedStatus">Disponibilidade</label><select id="cadMedStatus" name="status"><option>Disponível</option><option>Ocupado</option><option>Indisponível</option></select></div>
+            </div>
+            <div class="modal-actions"><button type="button" class="btn-secondary" id="btnCancelMedicoAdmin">Cancelar</button><button type="submit" class="btn-primary-orange">Salvar Médico</button></div>
+          </form>
+          <p id="cadMedMensagem" role="status"></p>
+
+    </div>
+  </div>
+
   <script src="../auth.js"></script>
   <script src="app.js"></script>
+  <script src="../fluxos.js"></script>
 </body>
 </html>
