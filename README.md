@@ -3,7 +3,7 @@
 > **Autores:** Beatriz dos Santos, Luiza Takemi Araujo dos Santos, Maria Eduarda Nepomuceno Alves
 
 > **Protótipo:** [Figma](https://www.figma.com/make/OVf3vSbTC3hT2VhhB7o64I/Site-web-profissional?code-node-id=0-6&p=f&t=wmULM0ijjCYQFfTE-0&fullscreen=1)
- | **Gestão:** [Trello](https://trello.com/b/La0yP8ff/healthdata) | **Documentação:** [Documentação acadêmica](docs/Documentacao_HealthData.md)
+ | **Gestão:** [Trello](https://trello.com/b/La0yP8ff/healthdata) | **Documentação:** [Documentação acadêmica](docs/HealthData_Documentacao_Final.pdf)
 
 ### Objetivo 
 Digitalizar, centralizar e otimizar o monitoramento de saúde ocupacional nas indústrias, garantindo a conformidade legal com a NR-7 e o PCMSO enquanto promove o bem-estar preventivo dos colaboradores.
@@ -32,7 +32,7 @@ Na prática, a plataforma atua em duas frentes principais:
 
 ### Documentação
 
-- [Documentação acadêmica do HealthData](docs/Documentacao_HealthData.md): situação-problema, requisitos, MoSCoW, prototipagem, metodologias, diagramas conceituais e evolução funcional (versão textual).
+- [Documentação acadêmica do HealthData](docs/HealthData_Documentacao_Final.pdf): situação-problema, requisitos, MoSCoW, prototipagem, metodologias, diagramas conceituais e evolução funcional (PDF).
 - [Código-fonte do HealthData](https://github.com/bzsantosd/HealthData): histórico de desenvolvimento, branches e pull requests.
 ---
 
