@@ -3,7 +3,7 @@
 > **Autores:** Beatriz dos Santos, Luiza Takemi Araujo dos Santos, Maria Eduarda Nepomuceno Alves
 
 > **Protótipo:** [Figma](https://www.figma.com/make/OVf3vSbTC3hT2VhhB7o64I/Site-web-profissional?code-node-id=0-6&p=f&t=wmULM0ijjCYQFfTE-0&fullscreen=1)
- | **Gestão:** [Trello](https://trello.com/b/La0yP8ff/healthdata) | **Documentação:** [Word](https://sesisenaispedu-my.sharepoint.com/:w:/g/personal/maria_alves138_senaisp_edu_br/IQCwrFR36hm9S5LxY5PpZFROAWxTbvzoZ98WXiwVfwVaPFM?e=UzkBoy)
+ | **Gestão:** [Trello](https://trello.com/b/La0yP8ff/healthdata) | **Documentação:** [Documentação acadêmica](docs/HealthData_Documentacao_Final.pdf)
 
 ### Objetivo 
 Digitalizar, centralizar e otimizar o monitoramento de saúde ocupacional nas indústrias, garantindo a conformidade legal com a NR-7 e o PCMSO enquanto promove o bem-estar preventivo dos colaboradores.
@@ -30,9 +30,10 @@ Na prática, a plataforma atua em duas frentes principais:
 - Recompensas: Júnior I–III, Pleno I–III e Sênior I–III; cada subnível corresponde a 100 pontos acumulados, teto 900. Aprovação única por solicitação.
 - O sistema é um protótipo local: use exclusivamente dados fictícios. A caixa local não envia e-mails reais e as recompensas não representam vales efetivamente emitidos.
 
-### Documentação 
-*  Registro técnico e funcional do projeto.
-* Preserva o conhecimento para novas versões.
+### Documentação
+
+- [Documentação acadêmica do HealthData](docs/HealthData_Documentacao_Final.pdf): situação-problema, requisitos, MoSCoW, prototipagem, metodologias, diagramas conceituais e evolução funcional (PDF).
+- [Código-fonte do HealthData](https://github.com/bzsantosd/HealthData): histórico de desenvolvimento, branches e pull requests.
 ---
 
 ## Como executar
@@ -52,7 +53,7 @@ Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor 
 | Ambulatório | amb@healthdata.com | 1234 |
 | Funcionário | func@healthdata.com | 1234 |
 
-As contas demonstrativas são criadas automaticamente; senhas já alteradas são preservadas. Os demais funcionários de demonstração usam `ana.lima@healthdata.com`, `felipe.alves@healthdata.com` e `lulu@healthdata.com`; médicos usam `sabrina@saude.com`, `andre@saude.com` e `roberto@saude.com` (perfil Ambulatório). A senha inicial dessas contas é `1234`. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
+As contas demonstrativas são criadas automaticamente; senhas já alteradas são preservadas. Os demais funcionários de demonstração usam `ana.lima@healthdata.com`, `felipe.alves@healthdata.com` e `lulu@healthdata.com`; médicos usam `sabrina@saude.com`, `andre@saude.com` e `roberto@saude.com` (perfil Ambulatório). A senha inicial dessas contas é `1234`. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. A caixa permite filtrar mensagens por categoria, buscar assunto ou destinatário, abrir detalhes, copiar o conteúdo e alternar o tema. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
 
 Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de integração local é `npm run test:integracao`.
 
