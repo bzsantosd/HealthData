@@ -52,7 +52,7 @@ Acesse http://localhost:3000/login (não utilize Live Server). O mesmo servidor 
 | Ambulatório | amb@healthdata.com | 1234 |
 | Funcionário | func@healthdata.com | 1234 |
 
-As contas demonstrativas são criadas automaticamente; senhas já alteradas são preservadas. Os demais funcionários de demonstração usam `ana.lima@healthdata.com`, `felipe.alves@healthdata.com` e `lulu@healthdata.com`; médicos usam `sabrina@saude.com`, `andre@saude.com` e `roberto@saude.com` (perfil Ambulatório). A senha inicial dessas contas é `1234`. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
+As contas demonstrativas são criadas automaticamente; senhas já alteradas são preservadas. Os demais funcionários de demonstração usam `ana.lima@healthdata.com`, `felipe.alves@healthdata.com` e `lulu@healthdata.com`; médicos usam `sabrina@saude.com`, `andre@saude.com` e `roberto@saude.com` (perfil Ambulatório). A senha inicial dessas contas é `1234`. Se necessário, use a recuperação de senha e consulte http://localhost:3000/caixa-email. A caixa permite filtrar mensagens por categoria, buscar assunto ou destinatário, abrir detalhes, copiar o conteúdo e alternar o tema. Essa caixa é apenas para demonstração local, não um serviço de e-mail real.
 
 Para verificar a sintaxe dos arquivos JavaScript, execute `npm test`. O teste de integração local é `npm run test:integracao`.
 

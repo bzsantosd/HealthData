@@ -74,6 +74,7 @@ async function test(){
     const balance=await (await expect('/api/funcionario/pontos','GET',null,fun)).json();assert.equal(balance.total,100);assert.equal(balance.nivel,'Júnior II');
     await expect('/api/recuperar-senha','POST',{username:'func@healthdata.com'});
     const mailbox=await (await expect('/api/caixa-demo')).json();
+    assert.ok(mailbox.every(m=>Number.isInteger(m.id)));
     const code=mailbox.find(m=>m.assunto==='Código de recuperação').mensagem.match(/\d{6}/)[0];
     await expect('/api/alterar-senha','POST',{username:'func@healthdata.com',newPassword:'abcd',code});
     await login('func@healthdata.com','fun','abcd');

@@ -1,3 +1,38 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HealthData | E-mails de teste</title><link rel="stylesheet" href="/style.css"></head><body><main style="max-width:850px;margin:32px auto;padding:24px;background:white;color:#173d49;border-radius:12px"><h1>Caixa de e-mails de demonstração</h1><p>Ambiente local: mensagens simuladas, sem envio externo. Use somente dados fictícios.</p><button id="refresh" type="button">Atualizar</button> <a href="/login">Voltar ao login</a><div id="messages"></div></main><script>
-async function load(){const root=document.getElementById('messages');try{const r=await fetch('/api/caixa-demo');if(!r.ok)throw Error();root.replaceChildren();for(const m of await r.json()){const a=document.createElement('article');a.style.borderBottom='1px solid #ddd';const h=document.createElement('h3');h.textContent=m.assunto;const p=document.createElement('p');p.textContent=m.destino+' · '+m.criado_em;const b=document.createElement('p');b.textContent=m.mensagem;a.append(h,p,b);root.append(a);}if(!root.children.length)root.textContent='Nenhuma mensagem.';}catch{root.textContent='Erro ao carregar mensagens.';}}document.getElementById('refresh').onclick=load;load();
-</script></body></html>
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HealthData | Caixa de e-mails</title>
+<link rel="stylesheet" href="/caixa-email.css">
+<script defer src="/caixa-email.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><svg viewBox="0 0 52 60" aria-hidden="true"><path class="shield" d="M26 2 48 10v18c0 14-9 24-22 30C13 52 4 42 4 28V10Z"/><path class="pulse" d="M10 31h9l4-12 6 22 5-14h8"/></svg><div><strong>Health<span>Data</span></strong><small>Central de comunicação</small></div></div>
+  <div class="top-actions"><button id="theme" type="button">Tema escuro</button><a class="secondary" href="/login">Voltar ao login</a></div>
+</header>
+<main>
+  <section class="heading"><div><p class="eyebrow">COMUNICAÇÃO · AMBIENTE LOCAL</p><h1>Caixa de e-mails</h1><p class="muted">Consulte confirmações, feedbacks, relatórios e códigos de recuperação.</p></div><button class="primary" id="refresh" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Atualizar</button></section>
+  <aside class="notice"><strong>Modo demonstração</strong><span>As mensagens são armazenadas localmente e não são enviadas a endereços externos. Utilize somente dados fictícios.</span></aside>
+  <div class="mail-layout">
+    <nav class="folders" aria-label="Categorias"><h2>Caixas</h2>
+      <button type="button" data-filter="all" aria-pressed="true">Todas as mensagens <span id="count-all">0</span></button>
+      <button type="button" data-filter="consultas" aria-pressed="false">Consultas <span id="count-consultas">0</span></button>
+      <button type="button" data-filter="feedback" aria-pressed="false">Feedbacks <span id="count-feedback">0</span></button>
+      <button type="button" data-filter="relatorios" aria-pressed="false">Relatórios <span id="count-relatorios">0</span></button>
+      <button type="button" data-filter="recuperacao" aria-pressed="false">Recuperação <span id="count-recuperacao">0</span></button>
+      <button type="button" data-filter="outros" aria-pressed="false">Outros <span id="count-outros">0</span></button>
+      <p class="folder-note">Visualização das 100 mensagens mais recentes.</p>
+    </nav>
+    <section class="inbox" aria-label="Lista de mensagens">
+      <div class="list-head"><h2 id="folder-title">Todas as mensagens</h2><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="search" type="search" placeholder="Buscar assunto ou destinatário" aria-label="Buscar mensagens"></label><p id="list-status" role="status">Carregando…</p></div>
+      <div id="messages" class="messages"></div>
+    </section>
+    <section class="reader" aria-label="Leitura da mensagem" id="reader">
+      <div id="empty-reader" class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><h2>Selecione uma mensagem</h2><p>O conteúdo completo será exibido aqui.</p></div>
+      <article id="detail" hidden><div class="detail-top"><span class="tag" id="detail-tag"></span><button id="copy" type="button">Copiar mensagem</button></div><h2 id="subject"></h2><dl><dt>De</dt><dd>HealthData · sistema local</dd><dt>Para</dt><dd id="recipient"></dd><dt>Data</dt><dd id="date"></dd></dl><div id="body-text" class="body-text"></div><p id="copy-status" role="status"></p></article>
+    </section>
+  </div>
+  <footer><span>HealthData · Monitoramento de saúde ocupacional</span><span id="updated">Aguardando atualização</span></footer>
+</main>
+</body></html>

@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --check server.js && node --check migracao.js && node --check fluxos.js && node --check public/fluxos.js && node --check public/script.js && node --check public/auth.js && node --check public/admin/app.js && node --check public/ambulatorio/app.js && node --check public/funcionario/app.js",
+    "test": "node --check server.js && node --check migracao.js && node --check fluxos.js && node --check public/fluxos.js && node --check public/script.js && node --check public/auth.js && node --check public/admin/app.js && node --check public/ambulatorio/app.js && node --check public/funcionario/app.js && node --check public/caixa-email.js",
     "test:integracao": "node test.js"
   },
   "repository": {

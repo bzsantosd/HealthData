@@ -79,7 +79,7 @@ module.exports = (app, db, hashPassword, verifyPassword) => {
   app.get('/caixa-email', (req,res)=>res.sendFile(require('path').join(__dirname,'public','caixa-email.html')));
   app.get('/api/caixa-demo',safe(async(req,res)=>{
     res.set('Cache-Control','no-store');
-    res.json(await all("SELECT destino,assunto,mensagem,criado_em FROM emails_local ORDER BY id DESC LIMIT 100"));
+    res.json(await all("SELECT id,destino,assunto,mensagem,criado_em FROM emails_local ORDER BY id DESC LIMIT 100"));
   }));
   app.use('/api',safe(async(req,res,next)=>{
     const id=cookie(req),u=sessions.get(id);
